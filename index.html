@@ -3,10 +3,10 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
- <meta name="color-scheme" content="only light">
- <meta name="supported-color-schemes" content="light only">
- <meta name="theme-color" content="#ffffff">
- <link rel="icon" href="favicon.svg" type="image/svg+xml">
+<meta name="color-scheme" content="only light">
+<meta name="supported-color-schemes" content="light only">
+<meta name="theme-color" content="#ffffff">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
 <title>Geon-woo Lee — In silico paleontology</title>
 <meta name="description" content="Geon-woo Lee. Comparative genomics of genome structure and character evolution in Callipogon relictus, Clitellata and Tunicata. Chungbuk National University.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -516,6 +516,31 @@ html[data-lang=en] .gn .ja,html[data-lang=ja] .gn .en{display:none}
 @media (max-width:900px){.hrow .al-mos{height:150px!important}}
 .al-mos img{min-width:0;min-height:0}
 .ins-out .cro{height:160px}.ins-r{margin:10px auto 12px!important}
+
+/* contribution */
+.pubmx{list-style:none;padding:22px 0 26px;border-top:1px solid var(--line)}
+.mx-k{font:500 12px var(--mono);letter-spacing:.14em;text-transform:uppercase;color:#6f6f6f;margin-bottom:12px}
+.cmx{border-collapse:collapse;width:auto;max-width:100%}.cmx tbody th{padding-right:22px!important}
+.cmx th,.cmx td{padding:9px 6px;border-bottom:1px solid var(--line2);text-align:center}
+.cmx thead th{border-bottom:1px solid var(--line);font:600 12px var(--mono);color:#555}
+.cmx tbody th{text-align:left;font:500 14px/1.4 var(--sans);padding-left:0}
+.cmx .mx-y{font:700 13px var(--mono);color:#6f6f6f;margin-right:6px}
+.cmx td{width:44px}
+.dot{display:inline-block;width:14px;height:14px;border-radius:50%;border:1.5px solid #cfcfcf;background:#fff;vertical-align:middle}
+.cmx td.on .dot,.mx-l .dot,.rc .dot{border-color:transparent}
+.cmx td.on .r-con,.mx-l .r-con,.rc .r-con{background:#c0392b}
+.cmx td.on .r-tx,.mx-l .r-tx,.rc .r-tx{background:#2b6cb0}
+.cmx td.on .r-ann,.mx-l .r-ann,.rc .r-ann{background:#2f7f78}
+.cmx td.on .r-dom,.mx-l .r-dom,.rc .r-dom{background:#c05f10}
+.cmx td.on .r-wr,.mx-l .r-wr,.rc .r-wr{background:#111}
+.mx-l{list-style:none;margin:14px 0 0;padding:0;display:flex;flex-wrap:wrap;gap:8px 18px;counter-reset:mx}
+.mx-l li{counter-increment:mx;display:flex;align-items:center;gap:7px;font:500 13px var(--sans);color:#333}
+.mx-l li::before{content:counter(mx);font:600 12px var(--mono);color:#555;order:-1}
+.roles{margin-top:10px;display:flex;flex-wrap:wrap;gap:6px}
+.rc{display:inline-flex;align-items:center;gap:6px;font:500 12.5px var(--sans);padding:4px 10px;border:1px solid var(--line);border-radius:4px;background:#fff}
+.rc .dot{width:9px;height:9px}
+.rnote{margin:8px 0 0;font-size:14px;line-height:1.55;color:#333}
+@media (max-width:520px){.cmx td{width:30px;padding:8px 2px}.cmx tbody th{font-size:12.5px}.dot{width:12px;height:12px}}
 /* in-place panel */
 .mf figcaption .go{font-weight:600;color:#2b6cb0;margin-left:6px}
 .mf figcaption .hn{display:block;margin-top:4px;color:#2b6cb0;min-height:13px;letter-spacing:.06em;text-transform:none}
@@ -906,8 +931,19 @@ var P=[
  [2025,'Ryu, K.-B., <b>Lee, G. W.</b>, Kim, S., Lee, C.-J., Kang, J.-Y., Kim, C.-J., &amp; Cho, S.-J. (2025). Transcriptome-based screening of regulator genes for sexual dimorphism in pupae of <i>Callipogon relictus</i>. <i>Genes &amp; Genomics</i>, <i>47</i>(12), 1367–1377.','10.1007/s13258-025-01699-8'],
  [2025,'Pyo, I.-H., Yoon, Y.-B., Jeong, G.-H., Park, S. C., <b>Lee, G.-W.</b>, Aryal, Y. P., Kwak, H.-J., &amp; Cho, S.-J. (2025). Unveiling salivary gland-specific gene expression of Piezo1 and Neuroendocrine in the leech, <i>Helobdella austinensis</i>. <i>Developmental &amp; Comparative Immunology</i>, <i>168</i>, 105391.','10.1016/j.dci.2025.105391']
 ];
+var R=[['con','Conceptualization','研究構想'],['tx','Transcriptome analysis','トランスクリプトーム解析'],['ann','Genome annotation · gene models','ゲノムアノテーション・遺伝子モデル'],['dom','CDS · protein · domain architecture','CDS・タンパク質配列・ドメイン構造'],['wr','Writing – original draft','初稿執筆']];
+var PR=[{t:['<i>Urechis unicinctus</i> · digestive tract','<i>Urechis unicinctus</i>・消化管'],r:['tx'],n:['Performed the transcriptome analyses.','トランスクリプトーム解析全般を担当。']},
+ {t:['<i>Helobdella austinensis</i> · Notch','<i>Helobdella austinensis</i>・Notch'],r:['ann','dom'],n:['Annotated the genome and compiled CDS, protein sequences and domain architectures from the gene models.','ゲノムアノテーションを行い、遺伝子モデルから CDS・タンパク質配列とドメイン構造を整理。']},
+ {t:['<i>Callipogon relictus</i> · sexual dimorphism','<i>Callipogon relictus</i>・性的二型'],r:['con','tx','wr'],n:['Conceived the study, performed the analyses and wrote the original draft.','研究を構想し、解析を行い、初稿を執筆。']},
+ {t:['<i>Helobdella austinensis</i> · Piezo1','<i>Helobdella austinensis</i>・Piezo1'],r:['ann','dom'],n:['Annotated the genome and compiled CDS, protein sequences and domain architectures from the gene models.','ゲノムアノテーションを行い、遺伝子モデルから CDS・タンパク質配列とドメイン構造を整理。']}];
+function TT(x){return '<span class="en">'+x[0]+'</span><span class="ja">'+x[1]+'</span>'}
 var pu=document.getElementById('pubs');
-P.forEach(function(p){var li=document.createElement('li');li.className='pub';li.innerHTML='<span class="y">'+p[0]+'</span><div><div class="c">'+p[1]+' https://doi.org/'+p[2]+'</div><div class="act"><a href="https://doi.org/'+p[2]+'" target="_blank" rel="noopener">DOI ↗</a><button type="button">Copy APA</button></div></div>';
+(function(){var li=document.createElement('li');li.className='pubmx';
+ var h='<div class="mx-k">'+TT(['My contribution','担当内容'])+'</div><table class="cmx"><thead><tr><th></th>'+R.map(function(r,i){return '<th title="'+r[1]+'"><span class="mx-n">'+(i+1)+'</span></th>'}).join('')+'</tr></thead><tbody>'+
+  P.map(function(p,i){return '<tr><th scope="row"><span class="mx-y">'+p[0]+'</span> '+TT(PR[i].t)+'</th>'+R.map(function(r){var on=PR[i].r.indexOf(r[0])>=0;return '<td class="'+(on?'on':'')+'"><span class="dot r-'+r[0]+'" aria-label="'+(on?r[1]:'')+'"></span></td>'}).join('')+'</tr>'}).join('')+'</tbody></table>'+
+  '<ol class="mx-l">'+R.map(function(r){return '<li><span class="dot r-'+r[0]+'"></span>'+TT([r[1],r[2]])+'</li>'}).join('')+'</ol>';
+ li.innerHTML=h;pu.appendChild(li)})();
+P.forEach(function(p,i){var li=document.createElement('li');li.className='pub';li.innerHTML='<span class="y">'+p[0]+'</span><div><div class="c">'+p[1]+' https://doi.org/'+p[2]+'</div><div class="roles">'+R.filter(function(r){return PR[i].r.indexOf(r[0])>=0}).map(function(r){return '<span class="rc r-'+r[0]+'"><span class="dot r-'+r[0]+'"></span>'+TT([r[1],r[2]])+'</span>'}).join('')+'</div><p class="rnote">'+TT(PR[i].n)+'</p><div class="act"><a href="https://doi.org/'+p[2]+'" target="_blank" rel="noopener">DOI ↗</a><button type="button">Copy APA</button></div></div>';
  li.querySelector('button').addEventListener('click',function(e){var t=li.querySelector('.c').textContent,b=e.target;(navigator.clipboard?navigator.clipboard.writeText(t):Promise.reject()).then(function(){b.textContent='Copied'},function(){b.textContent='Copy failed'});setTimeout(function(){b.textContent='Copy APA'},1600)});pu.appendChild(li)});
 
 /* router */
