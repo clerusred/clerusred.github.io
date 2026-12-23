@@ -672,5 +672,5 @@ body.home-on .fcount{display:flex}
 #eggX:focus-visible{outline:2px solid #ffd98a;outline-offset:2px}
 .egg iframe{flex:1;width:100%;border:0;background:#0d0718}
 body.egg-on{overflow:hidden}
-.egg-k{cursor:default}
+.egg-k{cursor:default;touch-action:manipulation;user-select:none;-webkit-user-select:none}
 @media (max-width:640px){.egg-h,.egg-t small{display:none}#eggX{margin-left:auto}}
