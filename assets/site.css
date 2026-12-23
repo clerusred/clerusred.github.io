@@ -272,7 +272,7 @@ html[data-lang=en] .gn .ja,html[data-lang=ja] .gn .en{display:none}
 .isp-l{font:500 var(--fs-4)/1.6 var(--sans);color:var(--text);border-top:1px solid var(--line2);padding-top:10px;margin-top:6px}
 
 /* ---------- home: prologue text ---------- */
-.lead.pro{margin-top:var(--s6);font-size:var(--fs-6);max-width:860px;color:var(--text);border-left:3px solid var(--red);padding-left:var(--s4)}
+.lead.pro{margin-top:var(--s5);font-size:var(--fs-6);max-width:860px;color:var(--text);border-left:3px solid var(--red);padding-left:var(--s4)}
 .who{margin-top:var(--s4);font-size:var(--fs-4);color:var(--mute)}
 .who b{font:800 17px var(--serif);text-transform:uppercase;color:var(--ink)}
 
@@ -575,10 +575,9 @@ h2+.tags{margin-top:var(--s4)}
 
 /* frames */
 .frame{padding:var(--s9) 0;border-top:1px solid var(--line);scroll-margin-top:64px}
-.frame.hero2{border-top:0;padding:var(--s8) 0 var(--s7)}
+.frame.hero2{border-top:0;padding:var(--s6) 0 var(--s7)}
 .fnum{font:500 var(--fs-2) var(--mono);letter-spacing:.16em;text-transform:uppercase;color:var(--mute2);display:flex;gap:10px;align-items:baseline}
 .fnum .fk{color:var(--blue)}
-.fnum+.kick{margin-top:var(--s5)}
 .fh{position:relative;padding-right:130px}
 .ft{margin-top:var(--s3);font-size:var(--h-l);line-height:1}
 .fsub{margin-top:var(--s3);font:500 var(--fs-2) var(--mono);letter-spacing:.08em;text-transform:uppercase;color:var(--mute)}
@@ -605,6 +604,11 @@ h2+.tags{margin-top:var(--s4)}
 .step .finds li{font-size:var(--fs-4)}
 .stp>.note{margin-top:var(--s2)}
 .ct-wrap.fr{margin-top:var(--s6)}
+
+/* paper: text blocks sit on white so the field never runs under them */
+.pro-txt,.fh,.stp,.stv,.ed-h,.dw-in,.view:not([data-view=home]) .wrap{background:rgba(255,255,255,.92)}
+.pro-txt,.fh,.stp,.stv,.ed-h{box-shadow:0 0 0 14px rgba(255,255,255,.92)}
+.pro-txt{position:relative;z-index:1}
 
 /* depth gauge */
 .gauge{display:none;position:fixed;right:var(--s5);top:50%;transform:translateY(-50%);z-index:45;flex-direction:column;gap:2px}
@@ -636,8 +640,8 @@ body.home-on .fcount{display:flex}
 .mascot.out{opacity:0!important}
 .mascot:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
 
-@media (max-width:1399px){.gauge button span{display:none}.gauge button{grid-template-columns:18px;padding:5px 6px}}
-@media (max-width:1180px){body.home-on .gauge{display:none}}
+@media (max-width:1439px){.gauge button span{display:none}.gauge button{grid-template-columns:18px;padding:5px 6px}}
+@media (max-width:1279px){body.home-on .gauge{display:none}}
 @media (max-width:980px){
  .story{display:block}
  .stk{display:none}
@@ -655,3 +659,18 @@ body.home-on .fcount{display:flex}
 }
 @media (max-width:640px){body.home-on .fcount{display:none}}
 @media (prefers-reduced-motion:reduce){.mascot{transition:none}}
+
+/* ---------- easter egg: 핵막 탈출 ---------- */
+.egg{position:fixed;inset:0;z-index:120;background:#0d0718;display:flex;flex-direction:column;color:#e4dcff}
+.egg[hidden]{display:none}
+.egg-bar{display:flex;align-items:center;gap:var(--s4);height:40px;padding:0 var(--s2) 0 var(--s4);border-bottom:1px solid #3b2a80;font:500 var(--fs-2) var(--mono);letter-spacing:.1em;text-transform:uppercase}
+.egg-t{color:#ffd98a;display:flex;align-items:baseline;gap:10px;text-transform:none;letter-spacing:.04em;white-space:nowrap}
+.egg-t small{font-size:var(--fs-1);color:#9d88f2;letter-spacing:.1em;text-transform:uppercase}
+.egg-h{margin-left:auto;color:#9d88f2;letter-spacing:.06em;text-transform:none}
+#eggX{all:unset;cursor:pointer;width:32px;height:32px;display:flex;align-items:center;justify-content:center;border:1px solid #3b2a80;color:#e4dcff;font-size:18px;border-radius:var(--r)}
+#eggX:hover{border-color:#ffd98a;color:#ffd98a}
+#eggX:focus-visible{outline:2px solid #ffd98a;outline-offset:2px}
+.egg iframe{flex:1;width:100%;border:0;background:#0d0718}
+body.egg-on{overflow:hidden}
+.egg-k{cursor:default}
+@media (max-width:640px){.egg-h,.egg-t small{display:none}#eggX{margin-left:auto}}

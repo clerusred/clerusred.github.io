@@ -32,7 +32,7 @@ function prog(){var h=document.documentElement.scrollHeight-innerHeight;return h
 function events(){return Math.round(prog()*Math.round(F.n*2.4*F.rate))}
 function resize(){F.dpr=Math.min(2,window.devicePixelRatio||1);F.W=innerWidth;F.Hh=innerHeight;cv.width=Math.round(F.W*F.dpr);cv.height=Math.round(F.Hh*F.dpr);cv.style.width=F.W+'px';cv.style.height=F.Hh+'px';ctx.setTransform(F.dpr,0,0,F.dpr,0,0);if(RM)still()}
 function rrect(x,y,w,h,r){ctx.beginPath();ctx.moveTo(x+r,y);ctx.lineTo(x+w-r,y);ctx.quadraticCurveTo(x+w,y,x+w,y+r);ctx.lineTo(x+w,y+h-r);ctx.quadraticCurveTo(x+w,y+h,x+w-r,y+h);ctx.lineTo(x+r,y+h);ctx.quadraticCurveTo(x,y+h,x,y+h-r);ctx.lineTo(x,y+r);ctx.quadraticCurveTo(x,y,x+r,y);ctx.closePath()}
-function draw(){var W=F.W,Hh=F.Hh,n=F.n,y1=Math.round(Math.max(80,Math.min(Hh*.12,100))),y2=Math.round(Hh*.905),pad=Math.max(24,Math.round(W*.045)),w=W-2*pad,bh=9,i,x=0,top=[];
+function draw(){var W=F.W,Hh=F.Hh,n=F.n,y1=74,y2=Math.round(Hh*.905),pad=Math.max(24,Math.round(W*.045)),w=W-2*pad,bh=9,i,x=0,top=[];
  for(i=0;i<n;i++){top.push(x);x+=F.len[i]}
  ctx.clearRect(0,0,W,Hh);
  var hov=F.sy>y1-40&&F.sy<y2+40&&F.sx>-1e3,ym=(y1+y2)/2;
@@ -71,5 +71,5 @@ if(R)R.addEventListener('input',function(){F.rate=R.value/100;F.k=-1;if(RM)still
 if(N)N.addEventListener('input',function(){F.n=+N.value;gen(true);if(RM)still()});
 if(S)S.addEventListener('click',function(){F.seed++;Sn.textContent=F.seed;gen(false);if(RM)still()});
 gen(true);resize();if(RM)still();else start();
-window.synField={state:F,regen:gen};
+window.synField={state:F,regen:gen,stop:stop,start:start};
 })();

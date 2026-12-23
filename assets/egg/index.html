@@ -1,0 +1,1023 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>핵막 탈출</title>
+<meta name="claude:search" content="핵막 탈출은 염색체 캐릭터를 조작해 nucleus 내부에서 nuclear pore까지 이동하는 횡스크롤 점프맵 게임이다. 키보드로 이동, 점프, 공격을 하고 inversion, translocation, duplication 등 스킬 10종으로 지형을 통과한다. 어두운 보라색 픽셀 아트 화면에 지렁이, 거머리, 문어 몬스터가 등장한다. 2D 플랫포머, 액션 게임, chromosome escape.">
+<style>/* Galmuri11 (SIL OFL 1.1, © Lee Minseo) — self-hosted copy of the npm galmuri@2.40.3 build */
+@font-face{font-family:Galmuri11;font-style:normal;font-weight:400;font-display:swap;src:local('Galmuri11 Regular'),url('Galmuri11.woff2') format('woff2')}</style>
+<style>
+:root{ /* layout: status bar / 5:3 pixel stage / skill bar of 10; one dark world, gold as the only accent */
+  --bg:#0d0718; --panel:#1a0f33; --line:#3b2a80; --ink:#e4dcff; --dim:#9d88f2;
+  --gold:#ffd98a; --pink:#f274d2; --mint:#8ff0d6; --danger:#ff5d8f;
+  --font:Galmuri11,"Noto Sans KR","Apple SD Gothic Neo","Malgun Gothic",system-ui,sans-serif;
+  color-scheme:dark;
+}
+html,body{height:100%;margin:0}
+body{background:var(--bg);color:var(--ink);font:12px/1.5 var(--font);display:flex;justify-content:center}
+button{font:inherit;color:inherit;cursor:pointer}
+button:focus-visible{outline:2px solid var(--gold);outline-offset:1px}
+kbd{font:inherit;color:var(--gold);border:1px solid var(--line);padding:0 4px;background:var(--bg)}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+#app{width:100%;max-width:max(320px,calc((100dvh - 150px)*640/384));box-sizing:border-box;padding:8px 16px;display:flex;flex-direction:column;gap:8px;align-self:flex-start}
+</style>
+</head>
+<body>
+<main id="app">
+
+<style>
+#hud{display:flex;flex-wrap:wrap;align-items:center;gap:6px 16px;min-height:26px}
+#hud .stat{display:flex;align-items:center;gap:6px;font-variant-numeric:tabular-nums}
+#hud .lab{color:var(--dim)}
+#hp{gap:3px}
+#hp i{width:10px;height:10px;background:var(--pink);box-shadow:inset -2px -2px 0 #c552b6}
+#hp i.off{background:transparent;box-shadow:inset 0 0 0 1px var(--line)}
+#gauge{display:block;width:72px;height:8px;border:1px solid var(--line);background:var(--bg)}
+#gauge b{display:block;height:100%;width:0;background:var(--gold)}
+#gauge.full b{background:var(--mint)}
+#hud .sp{flex:1}
+#hud button{background:var(--panel);border:1px solid var(--line);padding:1px 8px}
+</style>
+<header id="hud">
+  <div class="stat" id="hp" role="img" aria-label="체력 5"></div>
+  <div class="stat"><span class="lab">nucleotide</span><span id="nuc">0</span><i id="gauge"><b></b></i></div>
+  <div class="stat"><span class="lab">시간</span><span id="time">0:00.0</span></div>
+  <div class="stat"><span class="lab">사망</span><span id="deaths">0</span></div>
+  <span class="sp"></span>
+  <button id="bMute" type="button">소리 켜짐</button>
+  <button id="bPause" type="button">조작법</button>
+</header>
+
+<style>
+#stage{position:relative;aspect-ratio:640/384;background:#150a25;border:2px solid var(--line);overflow:hidden;outline:none;touch-action:none;user-select:none;-webkit-user-select:none}
+#cv{display:block;width:100%;height:100%;image-rendering:pixelated;image-rendering:crisp-edges}
+#hint,#toast{position:absolute;left:50%;transform:translateX(-50%);max-width:88%;box-sizing:border-box;padding:4px 10px;text-align:center;text-wrap:balance;pointer-events:none}
+#hint{top:8px;background:rgba(13,7,24,.86);border:1px solid var(--gold);color:var(--ink)}
+#toast{top:22%;background:rgba(13,7,24,.8);border:1px solid var(--line);color:var(--gold)}
+#boss{position:absolute;left:50%;bottom:8px;transform:translateX(-50%);width:46%;display:flex;align-items:center;gap:8px;pointer-events:none}
+#boss span{color:var(--danger)}
+#boss i{flex:1;height:8px;border:1px solid var(--danger);background:rgba(13,7,24,.8)}
+#boss b{display:block;height:100%;background:var(--danger)}
+[hidden]{display:none!important}
+#ov{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;background:rgba(13,7,24,.78);overflow:auto}
+#ov .box{max-width:min(92%,520px);max-height:100%;box-sizing:border-box;padding:12px 18px;display:flex;flex-direction:column;gap:8px}
+#ov h1{margin:0;font-size:36px;line-height:1.1;font-weight:400;color:var(--gold);text-shadow:3px 3px 0 #5139a8;letter-spacing:2px}
+#ov p{margin:0;max-width:60ch}
+#ov dl{margin:0;display:grid;grid-template-columns:auto 1fr;gap:2px 12px}
+#ov dt{color:var(--dim)} #ov dd{margin:0}
+#ov .go{align-self:flex-start;background:var(--gold);color:#1b1140;border:0;padding:4px 16px;font-size:12px;box-shadow:3px 3px 0 #5139a8}
+#touch{position:absolute;inset:auto 0 0 0;display:none;justify-content:space-between;padding:8px;pointer-events:none}
+#touch div{display:flex;gap:6px;pointer-events:auto}
+#touch button{width:44px;height:44px;background:rgba(26,15,51,.7);border:1px solid var(--line)}
+@media (pointer:coarse){#touch{display:flex} #boss{bottom:60px}}
+@media (max-width:560px){#ov h1{font-size:24px} #ov dl{display:none}}
+</style>
+<div id="stage" tabindex="0" aria-label="게임 화면">
+  <canvas id="cv" width="640" height="384"></canvas>
+  <div id="hint" hidden></div>
+  <div id="toast" hidden></div>
+  <div id="boss" hidden><span>문어</span><i><b id="bossBar"></b></i></div>
+  <div id="touch">
+    <div><button type="button" data-k="left" aria-label="왼쪽 이동">◀</button><button type="button" data-k="right" aria-label="오른쪽 이동">▶</button><button type="button" data-k="down" aria-label="웅크리기">▼</button></div>
+    <div><button type="button" data-k="run" aria-label="달리기">달</button><button type="button" data-k="atk" aria-label="공격">공</button><button type="button" data-k="jump" aria-label="점프">점</button></div>
+  </div>
+  <div id="ov">
+    <div class="box" id="ovBox">
+      <h1>핵막 탈출</h1>
+      <p>염색체를 조작해 nucleolus 부근에서 출발한다. 문어를 처치해 nuclear pore를 열고 cytoplasm으로 나가면 완료된다.</p>
+      <dl>
+        <dt>이동</dt><dd><kbd>←</kbd> <kbd>→</kbd> 또는 <kbd>A</kbd> <kbd>D</kbd>, 달리기는 <kbd>Shift</kbd> 유지</dd>
+        <dt>점프</dt><dd><kbd>Space</kbd> (공중에서 1회 추가 가능, 낙하 중 몬스터를 밟으면 피해를 줌)</dd>
+        <dt>웅크리기</dt><dd><kbd>↓</kbd> 또는 <kbd>S</kbd></dd>
+        <dt>공격</dt><dd><kbd>J</kbd> 또는 <kbd>X</kbd></dd>
+        <dt>Wave</dt><dd><kbd>V</kbd> 주변 nucleotide 회수</dd>
+        <dt>스킬</dt><dd><kbd>1</kbd>–<kbd>0</kbd> 또는 화면 아래 버튼</dd>
+        <dt>기타</dt><dd><kbd>P</kbd> 일시정지, <kbd>R</kbd> checkpoint 재개, <kbd>M</kbd> 소리. 8초간 입력이 없으면 수면 상태가 되어 체력이 회복된다.</dd>
+      </dl>
+      <button class="go" id="bGo" type="button">시작 (Enter)</button>
+    </div>
+  </div>
+</div>
+
+<style>
+#skills{display:grid;grid-template-columns:repeat(10,1fr);gap:4px}
+.sk{position:relative;display:flex;flex-direction:column;align-items:center;gap:0;padding:2px 0 3px;background:var(--panel);border:1px solid var(--line);min-width:0;overflow:hidden}
+.sk canvas{width:40px;height:40px;image-rendering:pixelated}
+.sk .k{position:absolute;left:3px;top:0;color:var(--gold)}
+.sk .n{white-space:nowrap}
+.sk .abbr{display:none}
+.sk .c{position:absolute;left:0;right:0;bottom:0;height:0;background:rgba(13,7,24,.72);pointer-events:none}
+.sk.on{border-color:var(--mint);box-shadow:inset 0 0 0 1px var(--mint)}
+.sk.na .n,.sk.na canvas{opacity:.4}
+@media (max-width:1000px){.sk .full{display:none}.sk .abbr{display:inline}}
+@media (max-width:560px){.sk canvas{width:26px;height:26px;margin-top:10px}.sk .k{top:-3px}}
+</style>
+<footer id="skills" aria-label="스킬"></footer>
+
+</main>
+
+<script>
+'use strict';
+(() => {
+/* ====================================================================
+   constants
+   ==================================================================== */
+const VW = 640, VH = 384, T = 32, TW = 224, TH = 12, STEP = 1000 / 60;
+const PW = 26, PH = 68, CRH = 46, SMW = 13, SMH = 29, SMS = 0.44, ANCH = 89;
+const MAXHP = 5, EVO_COST = 10;
+const $ = id => document.getElementById(id);
+const cv = $('cv'), ctx = cv.getContext('2d');
+ctx.imageSmoothingEnabled = false;
+
+/* monster atlas layout (monsters.png): one row per kind */
+const MON = {"worm":{"cw":102,"ch":57,"n":16,"y":0,"right":true},"octo":{"cw":148,"ch":71,"n":16,"y":57,"right":true},"leechA":{"cw":94,"ch":53,"n":8,"y":128,"right":false},"leechB":{"cw":99,"ch":53,"n":8,"y":181,"right":false}};
+const MT = {
+  worm:   { w: 70,  h: 22, hp: 2, sp: 0.5 },
+  leechA: { w: 64,  h: 24, hp: 2, sp: 0.9 },
+  leechB: { w: 64,  h: 24, hp: 3, sp: 1.2 },
+  octo:   { w: 100, h: 48, hp: 8, sp: 0.7 },
+};
+
+/* player sheet rows: [row, frame count] (96x96 cells) */
+const ROW = { idle:[0,8], walk:[1,8], jump:[2,8], wave:[3,8], inversion:[4,12], translocation:[5,12], duplication:[6,12],
+  fission:[7,12], fusion:[8,12], evolve:[9,12], run:[10,8], crouch:[11,8], cheer:[12,8], dance:[13,8], attack:[14,8],
+  hurt:[15,8], sleep:[16,8], spin:[17,8], deletion:[18,12], transposition:[19,12], synteny:[20,12] };
+
+const SK = [
+  { id:'inversion',     code:'1', name:'Inversion',     ab:'INV',  f:5,  desc:'중력 방향을 6초간 반전. 재입력 시 해제' },
+  { id:'translocation', code:'2', name:'Translocation', ab:'TLOC', f:5,  desc:'전방 5칸 위치로 이동' },
+  { id:'transposition', code:'3', name:'Transposition', ab:'TPOS', f:5,  desc:'위쪽 4칸 위치로 이동' },
+  { id:'duplication',   code:'4', name:'Duplication',   ab:'DUP',  f:7,  desc:'발밑에 임시 발판 3칸 생성 (5초)' },
+  { id:'deletion',      code:'5', name:'Deletion',      ab:'DEL',  f:5,  desc:'6초간 크기 축소' },
+  { id:'fission',       code:'6', name:'Fission',       ab:'FIS',  f:9,  desc:'현재 위치에 재개 지점 marker 설치' },
+  { id:'fusion',        code:'7', name:'Fusion',        ab:'FUS',  f:3,  desc:'marker 위치로 복귀' },
+  { id:'synteny',       code:'8', name:'Synteny',       ab:'SYN',  f:10, desc:'숨겨진 syntenic block 발판을 8초간 활성화' },
+  { id:'dance',         code:'9', name:'Dance',         ab:'DNC',  f:2,  desc:'주변 몬스터를 5초간 기절시킴' },
+  { id:'evolve',        code:'0', name:'Evolve',        ab:'EVO',  f:11, desc:'nucleotide 10개 소모, 10초간 무적·강화' },
+];
+const CDMAX = { inversion:480, translocation:90, transposition:90, duplication:210, deletion:420, fission:60, fusion:180, synteny:600, dance:420, evolve:1 };
+
+/* ====================================================================
+   level
+   ==================================================================== */
+const grid = Array.from({ length: TH }, () => Array(TW).fill('.'));
+const rect = (x0, y0, x1, y1, c) => { for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) grid[y][x] = c; };
+rect(0, 0, TW - 1, 0, '#'); rect(0, 10, TW - 1, 11, '#'); rect(0, 1, 0, 9, '#'); rect(TW - 1, 1, TW - 1, 9, '#');
+rect(9, 9, 10, 9, '#'); rect(14, 8, 15, 9, '#');                       // A  step and block
+rect(22, 1, 27, 7, '#');                                               // B  2-tile tunnel (crouch)
+rect(44, 10, 49, 11, '.');                                             // D  pit, 6 wide
+rect(56, 10, 67, 11, '.');                                             // E  pit, 12 wide (duplication)
+rect(76, 1, 77, 9, '#');                                               // F  wall (translocation)
+rect(86, 6, 101, 6, '#'); rect(86, 1, 86, 5, '#'); rect(94, 7, 101, 9, '#'); // G  upper floor (transposition)
+rect(106, 9, 121, 9, '^');                                             // H  spike floor (inversion)
+rect(134, 1, 139, 8, '#');                                             // I  1-tile tunnel (deletion)
+rect(146, 10, 159, 11, '.'); rect(146, 0, 159, 0, '.');                // J  pit with hidden blocks (synteny), open ceiling
+[148, 152, 156].forEach(x => rect(x, 8, x + 1, 8, 'S'));
+rect(168, 10, 191, 11, '.'); rect(168, 0, 191, 0, '.');                // K  platform run (fission / fusion), open ceiling
+[[170, 8], [175, 7], [180, 8], [185, 7], [189, 8]].forEach(([x, y]) => rect(x, y, x + 1, y, '#'));
+rect(210, 0, 213, 6, 'M'); rect(210, 10, 213, 11, 'M'); rect(210, 7, 210, 9, 'D'); // nuclear envelope and pore gate
+
+const START_TX = 3, GOAL_X = 214.5 * T, ARENA = [195 * T, 210 * T];
+const CPS = [42, 80, 129, 162, 194];
+const SIGNS = [
+  [5,   '이동: ← → · 달리기: Shift 유지 · 점프: Space (공중에서 1회 추가 가능)'],
+  [19,  '웅크리기: ↓. 높이 2칸 통로는 웅크린 상태로만 통과함'],
+  [29,  '공격: J. 지렁이는 몸을 세운 뒤 점액을 발사함. 낙하 중 밟아도 피해를 줌'],
+  [41,  '폭 6칸 간격: 달리기 + 점프 + 공중 추가 점프로 통과함'],
+  [53,  '[4] Duplication: 발밑에 임시 발판 3칸을 5초간 생성함. 공중에서 사용 가능'],
+  [70,  '[2] Translocation: 전방 5칸 위치로 이동함. 두께 5칸 이하의 벽을 통과함. 천장의 거머리는 아래를 지나면 낙하함'],
+  [84,  '[3] Transposition: 위쪽 4칸 위치로 이동함. 위층 바닥 아래에서 사용. 지상의 거머리는 가까워지면 도약함'],
+  [103, '[1] Inversion: 중력 방향을 6초간 반전함. 재입력 시 즉시 해제됨. 천장이 뚫린 구간에서는 추락함'],
+  [131, '[5] Deletion: 6초간 크기가 축소됨. 높이 1칸 통로를 통과함'],
+  [142, '[8] Synteny: 숨겨진 syntenic block 발판을 8초간 활성화함'],
+  [164, '[6] Fission: 현재 위치에 marker 설치 (사망 시 재개 지점) · [7] Fusion: marker 위치로 복귀'],
+  [192, '[9] Dance: 주변 몬스터 5초 기절 · [0] Evolve: nucleotide 10개로 10초간 무적. 문어의 먹물에 맞으면 시야가 좁아짐. 문어를 처치하면 nuclear pore가 열림'],
+];
+const PICKS = [[9.5,7],[14.5,6],[18,8],[23.5,8.5],[25,8.5],[26.5,8.5],[36,8],[46,6],[47.5,6],[59,6],[62,6],[65,6],[79,8],
+  [89,8.5],[92,8.5],[89,4],[92,4],[95,4],[99,4],[108,2],[111,2],[114,2],[117,2],[120,2],[135.5,9.5],[137.5,9.5],
+  [149,6.5],[153,6.5],[157,6.5],[171,6.5],[176,5.5],[181,6.5],[186,5.5],[190,6.5],[196,8],[202,8],[207,8],[216,8],[218,8]];
+const SPAWN = [
+  { t:'worm', x:36 }, { t:'worm', x:40 }, { t:'leechB', x:73, ceil:true },
+  { t:'worm', x:91 }, { t:'leechA', x:97, ry:6 }, { t:'leechB', x:125, ceil:true },
+  { t:'leechA', x:55 }, { t:'leechB', x:166.5, ceil:true },
+  { t:'worm', x:200.5 }, { t:'leechA', x:203 }, { t:'octo', x:206 },
+];
+
+/* ====================================================================
+   state
+   ==================================================================== */
+let S = null, paused = false, AC = null, muted = false, booted = false;
+const key = { left:0, right:0, down:0, jump:0, run:0, atk:0 };
+const edge = { jump:0, atk:0 };
+const cam = { x:0, shake:0 };
+const IMG = {};
+const G = { manual:false, get S() { return S; } };
+
+function mulberry(a) { return () => { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
+const rnd = mulberry(20261223);
+
+function newPlayer() {
+  return { x: START_TX * T + 3, y: 10 * T - PH, w: PW, h: PH, vx:0, vy:0, py:0, face:1, gdir:1, ground:true, jumps:0, coyote:0, cut:false,
+    hp: MAXHP, inv:0, ov:null, crouch:false, small:false, evoT:0, idleT:0, atk:null };
+}
+function reset(keep) {
+  S = { state:'title', tick:0, time:0, deaths:0, nuc:0, cp:-1, gateOpen:false, gateA:0, bossDead:false, clearT:0,
+    invT:0, delT:0, synT:0, magT:0, inkT:0, marker:null, dups:[], cd:{}, p:newPlayer(), mons:[], shots:[], parts:[], ghosts:[],
+    picks: PICKS.map(([x, y]) => ({ x: x * T, y: y * T, got:false })), cps: CPS.map(tx => ({ tx, on:false })),
+    safe:null, hint:'', toast:'', toastT:0 };
+  SK.forEach(s => S.cd[s.id] = 0);
+  S.mons = SPAWN.map(s => {
+    const d = MT[s.t], ry = s.ry ?? 10;
+    return { type:s.t, w:d.w, h:d.h, x: s.x * T - d.w / 2, y: s.ceil ? T : ry * T - d.h, vx:0, vy:0, dir:-1, hp:d.hp, max:d.hp,
+      st: s.ceil ? 'ceil' : 'walk', t: Math.floor(s.x * 37) % 60, cd: 60 + Math.floor(s.x * 53) % 90, cd2:240, stun:0, flash:0,
+      gdir: s.ceil ? -1 : 1, ground:false, home: s.x * T, dead:false };
+  });
+  if (keep && keep.cp >= 0) {                       // resume after a page reload
+    S.cp = Math.min(keep.cp, CPS.length - 1); S.nuc = keep.nuc | 0; S.deaths = keep.deaths | 0; S.time = +keep.time || 0;
+    for (let i = 0; i <= S.cp; i++) S.cps[i].on = true;
+    if (keep.gate) { S.gateOpen = true; S.bossDead = true; S.gateA = 1; S.mons = S.mons.filter(m => m.type !== 'octo'); }
+    respawn();
+  }
+  snapCam();
+}
+
+/* ====================================================================
+   tiles and collision
+   ==================================================================== */
+function tileAt(tx, ty) {
+  if (tx < 0 || tx >= TW) return '#';
+  if (ty < 0) return grid[0][tx] === '.' ? '.' : '#';       // an open ceiling stays open above the map
+  if (ty >= TH) return '.';
+  return grid[ty][tx];
+}
+function solid(tx, ty) {
+  const c = tileAt(tx, ty);
+  if (c === '#' || c === 'M') return true;
+  if (c === 'D') return !S.gateOpen;
+  if (c === 'S') return S.synT > 0;
+  if (c === '.') for (const d of S.dups) if (d.tx === tx && d.ty === ty) return true;
+  return false;
+}
+function boxSolid(x, y, w, h) {
+  const x0 = Math.floor(x / T), x1 = Math.floor((x + w - 0.001) / T), y0 = Math.floor(y / T), y1 = Math.floor((y + h - 0.001) / T);
+  for (let ty = y0; ty <= y1; ty++) for (let tx = x0; tx <= x1; tx++) if (solid(tx, ty)) return true;
+  return false;
+}
+const solidPt = (x, y) => solid(Math.floor(x / T), Math.floor(y / T));
+function groundBelow(x, y) { const tx = Math.floor(x / T); for (let ty = Math.max(0, Math.floor(y / T)); ty < TH; ty++) if (solid(tx, ty)) return true; return false; }
+function moveX(e, dx) {
+  e.x += dx;
+  if (!boxSolid(e.x, e.y, e.w, e.h)) return false;
+  if (dx > 0) e.x = Math.floor((e.x + e.w - 0.001) / T) * T - e.w; else if (dx < 0) e.x = (Math.floor(e.x / T) + 1) * T;
+  return true;
+}
+function moveY(e, dy) {
+  e.y += dy;
+  if (!boxSolid(e.x, e.y, e.w, e.h)) return false;
+  if (dy > 0) e.y = Math.floor((e.y + e.h - 0.001) / T) * T - e.h; else if (dy < 0) e.y = (Math.floor(e.y / T) + 1) * T;
+  return true;
+}
+function touchSpike(e) {
+  const x0 = Math.floor(e.x / T), x1 = Math.floor((e.x + e.w - 0.001) / T), y0 = Math.floor(e.y / T), y1 = Math.floor((e.y + e.h - 0.001) / T);
+  for (let ty = y0; ty <= y1; ty++) for (let tx = x0; tx <= x1; tx++) {
+    const c = tileAt(tx, ty);
+    if (c !== '^' && c !== 'v') continue;
+    if (e.x + e.w <= tx * T + 5 || e.x >= tx * T + T - 5) continue;
+    if (c === '^' ? e.y + e.h > ty * T + 13 : e.y < ty * T + 19) return true;
+  }
+  return false;
+}
+const overlap = (a, b) => a.x < b.x + b.w && a.x + a.w > b.x && a.y < b.y + b.h && a.y + a.h > b.y;
+function crossesMembrane(xa, xb, y, h) {
+  const x0 = Math.floor(Math.min(xa, xb) / T), x1 = Math.floor((Math.max(xa, xb) + PW) / T), y0 = Math.floor(y / T), y1 = Math.floor((y + h - 1) / T);
+  for (let ty = y0; ty <= y1; ty++) for (let tx = x0; tx <= x1; tx++) { const c = tileAt(tx, ty); if (c === 'M' || (c === 'D' && !S.gateOpen)) return true; }
+  return false;
+}
+
+/* ====================================================================
+   sound, messages, particles
+   ==================================================================== */
+const SFX = { jump:[330,660,.12,'square',.04], dbl:[440,990,.14,'square',.04], atk:[220,110,.08,'sawtooth',.05], hit:[180,60,.12,'square',.06],
+  hurt:[200,70,.25,'sawtooth',.07], pick:[880,1320,.08,'triangle',.05], skill:[520,1040,.2,'triangle',.05], deny:[140,120,.12,'square',.04],
+  cp:[660,1320,.3,'triangle',.06], die:[300,50,.5,'sawtooth',.07], win:[523,1568,.7,'triangle',.07], tele:[900,300,.15,'sine',.06],
+  spit:[260,180,.1,'square',.03], boss:[90,40,.7,'sawtooth',.08] };
+function sfx(n) {
+  if (!AC || muted) return;
+  try {
+    const [f0, f1, d, type, v] = SFX[n], o = AC.createOscillator(), g = AC.createGain(), t = AC.currentTime;
+    o.type = type; o.frequency.setValueAtTime(f0, t); o.frequency.exponentialRampToValueAtTime(f1, t + d);
+    g.gain.setValueAtTime(v, t); g.gain.exponentialRampToValueAtTime(0.001, t + d);
+    o.connect(g).connect(AC.destination); o.start(t); o.stop(t + d);
+  } catch (e) { /* audio is optional */ }
+}
+function toast(msg) { S.toast = msg; S.toastT = 120; }
+function part(x, y, n, color, star) {
+  for (let i = 0; i < n; i++) S.parts.push({ x, y, vx: (rnd() - .5) * 4, vy: (rnd() - .7) * 4, life: 20 + rnd() * 20, color, star: !!star });
+}
+function ghost() {
+  const p = S.p, [name, f] = playerFrame();
+  S.ghosts.push({ name, f, x: p.x + p.w / 2, y: p.gdir > 0 ? p.y + p.h : p.y, face: p.face, gdir: p.gdir, small: p.small, evo: p.evoT > 0, life: 16 });
+}
+
+/* ====================================================================
+   player
+   ==================================================================== */
+function setOv(name, o) { S.p.ov = { name, t:0, fps: o.fps || 15, dur: o.dur || 48, lock: !!o.lock, loop: !!o.loop }; }
+function setSize(w, h) {
+  const p = S.p, nx = p.x + (p.w - w) / 2, ny = p.gdir > 0 ? p.y + p.h - h : p.y;
+  if ((w > p.w || h > p.h) && boxSolid(nx, ny, w, h)) return false;
+  p.x = nx; p.y = ny; p.w = w; p.h = h; return true;
+}
+function grow() {
+  const p = S.p, fy = p.gdir > 0 ? p.y + p.h : p.y, cx = p.x + p.w / 2;
+  for (const o of [0, 7, -7, 13, -13]) {
+    const nx = cx - PW / 2 + o, ny = p.gdir > 0 ? fy - PH : fy;
+    if (!boxSolid(nx, ny, PW, PH)) { p.x = nx; p.y = ny; p.w = PW; p.h = PH; p.small = false; S.delT = 0; S.cd.deletion = CDMAX.deletion; return true; }
+  }
+  return false;
+}
+function endInversion() { S.p.gdir = 1; S.p.ground = false; S.invT = 0; S.cd.inversion = CDMAX.inversion; }
+function snapCam() { const p = S.p; cam.x = Math.max(0, Math.min(TW * T - VW, p.x + p.w / 2 - VW / 2)); }
+
+function respawn() {
+  const p = S.p;
+  if (S.invT > 0) endInversion();
+  p.small = false; S.delT = 0; p.crouch = false; p.w = PW; p.h = PH; p.gdir = 1; p.vx = p.vy = 0; p.ov = null;
+  p.hp = MAXHP; p.evoT = 0; p.inv = 120; S.inkT = 0; p.idleT = 0;
+  let cx = START_TX * T + 16, fy = 10 * T;
+  if (S.cp >= 0) cx = CPS[S.cp] * T + 16;
+  if (S.marker && S.marker.x > cx) { cx = S.marker.x; fy = S.marker.y; }
+  p.x = cx - p.w / 2; p.y = fy - p.h; S.safe = { cx, fy }; snapCam();
+}
+function die() {
+  S.deaths++; sfx('die'); part(S.p.x + S.p.w / 2, S.p.y + S.p.h / 2, 16, '#b9a9ff');
+  const atMarker = S.marker && S.marker.x > (S.cp >= 0 ? CPS[S.cp] * T + 16 : 0);
+  respawn(); toast(atMarker ? 'Fission marker에서 재개' : 'checkpoint에서 재개');
+}
+function hurt(srcX) {
+  const p = S.p;
+  if (p.inv > 0 || p.evoT > 0) return false;
+  p.hp--; p.inv = 84; p.idleT = 0; cam.shake = 10; sfx('hurt');
+  if (p.hp <= 0) { die(); return true; }
+  const cx = p.x + p.w / 2;
+  p.face = srcX >= cx ? 1 : -1; p.vx = -p.face * 4.2; p.vy = -4.5 * p.gdir; p.ground = false;
+  setOv('hurt', { fps:20, dur:22, lock:true });
+  return true;
+}
+function hazard() {                                   // spikes and pits: lose 1 HP, return to the last safe ground
+  const p = S.p;
+  if (p.inv === 0 && p.evoT === 0) { p.hp--; sfx('hurt'); cam.shake = 10; }
+  if (p.hp <= 0) { die(); return; }
+  if (S.invT > 0) endInversion();
+  p.gdir = 1; p.vx = p.vy = 0; p.ov = null;
+  if (p.crouch) { p.crouch = false; p.w = PW; p.h = PH; }
+  const s = S.safe || { cx: START_TX * T + 16, fy: 10 * T };
+  p.x = s.cx - p.w / 2; p.y = s.fy - p.h; p.inv = Math.max(p.inv, 90); snapCam();
+}
+
+function cast(id) {
+  if (!S || S.state !== 'play' || paused) return;
+  const p = S.p, g = p.gdir;
+  if (p.ov && p.ov.lock) return;
+  p.idleT = 0;
+  const deny = msg => { toast(msg); sfx('deny'); };
+  if (S.cd[id] > 0) return deny(SK.find(s => s.id === id).name + ': 재사용 대기 중');
+  switch (id) {
+    case 'inversion':
+      if (S.invT > 0) { endInversion(); break; }
+      S.invT = 360; p.gdir = -1; p.ground = false; if (p.crouch && setSize(PW, PH)) p.crouch = false;
+      setOv('inversion', { fps:20, dur:36 }); sfx('skill'); break;
+    case 'translocation': {
+      let ok = false;
+      for (const d of [160, 192, 128]) {
+        const nx = p.x + p.face * d;
+        if (nx < T || nx + p.w > (TW - 1) * T) continue;
+        if (boxSolid(nx, p.y, p.w, p.h) || crossesMembrane(p.x, nx, p.y, p.h)) continue;
+        ghost(); p.x = nx; ok = true; break;
+      }
+      if (!ok) return deny('Translocation 실패: 도착 지점이 막혀 있음');
+      setOv('translocation', { fps:24, dur:30 }); S.cd.translocation = CDMAX.translocation; sfx('tele'); part(p.x + p.w / 2, p.y + p.h / 2, 8, '#ffd98a', true); break; }
+    case 'transposition': {
+      let ok = false;
+      for (const d of [128, 160, 96]) {
+        const ny = p.y - g * d;
+        if (ny < 0 || ny + p.h > TH * T) continue;
+        if (boxSolid(p.x, ny, p.w, p.h)) continue;
+        ghost(); p.y = ny; p.vy = 0; ok = true; break;
+      }
+      if (!ok) return deny('Transposition 실패: 도착 지점이 막혀 있음');
+      setOv('transposition', { fps:24, dur:30 }); S.cd.transposition = CDMAX.transposition; sfx('tele'); part(p.x + p.w / 2, p.y + p.h / 2, 8, '#b4ccff', true); break; }
+    case 'duplication': {
+      const feet = g > 0 ? p.y + p.h : p.y;
+      const ty = g > 0 ? Math.ceil(feet / T - 1e-6) : Math.floor(feet / T + 1e-6) - 1;
+      const cxT = Math.floor((p.x + p.w / 2) / T); let n = 0;
+      for (let tx = cxT - 1; tx <= cxT + 1; tx++) {
+        if (ty < 1 || ty >= TH || tileAt(tx, ty) !== '.' || solid(tx, ty)) continue;
+        const r = { x: tx * T, y: ty * T, w: T, h: T };
+        if (overlap(r, p) || S.mons.some(m => !m.dead && overlap(r, m))) continue;
+        S.dups.push({ tx, ty, t: 300 }); n++;
+      }
+      if (!n) return deny('Duplication 실패: 발판을 생성할 공간이 없음');
+      setOv('duplication', { fps:24, dur:30 }); S.cd.duplication = CDMAX.duplication; sfx('skill'); break; }
+    case 'deletion':
+      if (p.small) { if (!grow()) deny('공간이 부족해 원래 크기로 복귀할 수 없음'); break; }
+      p.crouch = false; p.small = true; setSize(SMW, SMH); S.delT = 360;
+      setOv('deletion', { fps:24, dur:30 }); sfx('skill'); break;
+    case 'fission':
+      if (!p.ground || g < 0) return deny('Fission: 바닥에 선 상태에서만 사용 가능');
+      S.marker = { x: p.x + p.w / 2, y: p.y + p.h };
+      setOv('fission', { fps:18, dur:40, lock:true }); S.cd.fission = CDMAX.fission; sfx('skill'); toast('Fission marker 설치'); break;
+    case 'fusion':
+      if (!S.marker) return deny('Fusion: 설치된 Fission marker가 없음');
+      ghost(); if (S.invT > 0) endInversion();
+      p.x = S.marker.x - p.w / 2; p.y = S.marker.y - p.h; p.vx = p.vy = 0; snapCam();
+      setOv('fusion', { fps:18, dur:40, lock:true }); S.cd.fusion = CDMAX.fusion; sfx('tele'); break;
+    case 'synteny': {
+      S.synT = 480; S.cd.synteny = CDMAX.synteny;
+      if (boxSolid(p.x, p.y, p.w, p.h)) {             // standing inside a block that just became solid
+        const ty = Math.floor((p.y + p.h - 1) / T); p.y = ty * T - p.h; p.vy = 0;
+      }
+      setOv('synteny', { fps:18, dur:40, lock:true }); sfx('skill'); break; }
+    case 'dance': {
+      let n = 0; const cx = p.x + p.w / 2;
+      for (const m of S.mons) if (!m.dead && Math.abs(m.x + m.w / 2 - cx) < 240 && Math.abs(m.y - p.y) < 200) { m.stun = 300; n++; }
+      setOv('dance', { fps:12, dur:80, lock:true, loop:true }); S.cd.dance = CDMAX.dance; sfx('skill');
+      toast(n ? `몬스터 ${n}마리 기절` : '범위 내 몬스터 없음'); break; }
+    case 'evolve':
+      if (p.evoT > 0) return;
+      if (S.nuc < EVO_COST) return deny(`Evolve: nucleotide ${S.nuc} / ${EVO_COST}`);
+      S.nuc -= EVO_COST; p.evoT = 660; p.inv = 0;
+      setOv('evolve', { fps:12, dur:60, lock:true }); sfx('win'); break;
+  }
+}
+function wave() {
+  const p = S.p; if (S.state !== 'play' || (p.ov && p.ov.lock)) return;
+  setOv('wave', { fps:12, dur:48, loop:true }); S.magT = 120; p.idleT = 0;
+}
+
+function updPlayer() {
+  const p = S.p, g = p.gdir;
+  if (p.inv > 0) p.inv--;
+  if (p.evoT > 0) p.evoT--;
+  if (p.ov && ++p.ov.t >= p.ov.dur) p.ov = null;
+  const locked = !!(p.ov && p.ov.lock);
+  const ax = locked ? 0 : (key.right ? 1 : 0) - (key.left ? 1 : 0);
+  if (ax) p.face = ax;
+
+  if (!p.small) {
+    const want = !locked && p.ground && key.down;
+    if (want && !p.crouch) { p.crouch = true; setSize(PW, CRH); }
+    else if (!want && p.crouch && setSize(PW, PH)) p.crouch = false;
+  }
+  let max = p.crouch ? 1.2 : (key.run ? 4.0 : 2.4);
+  if (p.small) max *= 0.85;
+  if (p.evoT > 0) max *= 1.25;
+  p.vx += (ax * max - p.vx) * (p.ground ? 0.25 : 0.1);
+  if (Math.abs(p.vx) < 0.05) p.vx = 0;
+
+  if (p.ground) { p.coyote = 6; p.jumps = 0; } else if (p.coyote > 0) p.coyote--;
+  if (edge.jump > 0) {
+    if (!locked) {
+      const jv = (p.small ? 7.2 : 9.8) * (p.evoT > 0 ? 1.1 : 1);
+      if (p.coyote > 0) {
+        if (p.crouch && setSize(PW, PH)) p.crouch = false;
+        if (!p.crouch) { p.vy = -jv * g; p.coyote = 0; p.jumps = 1; p.cut = false; p.ground = false; edge.jump = 0; sfx('jump'); }
+      } else if (p.jumps < 2) {
+        p.vy = -jv * 0.88 * g; p.jumps = 2; p.cut = false; edge.jump = 0;
+        setOv('spin', { fps:20, dur:24 }); sfx('dbl'); part(p.x + p.w / 2, g > 0 ? p.y + p.h : p.y, 5, '#e4dcff');
+      }
+    }
+    if (edge.jump > 0) edge.jump--;
+  }
+  if (!key.jump && !p.cut && p.vy * g < -4) { p.vy *= 0.55; p.cut = true; }
+
+  p.vy += 0.5 * g;
+  if (p.vy * g > 10) p.vy = 10 * g;
+  p.py = p.y;
+  if (moveX(p, p.vx)) p.vx = 0;
+  const hitY = moveY(p, p.vy);
+  const wasGround = p.ground; p.ground = false;
+  if (hitY) { if (p.vy * g > 0) { p.ground = true; if (!wasGround && Math.abs(p.vy) > 5) part(p.x + p.w / 2, g > 0 ? p.y + p.h : p.y, 4, '#9d88f2'); } p.vy = 0; }
+
+  if (p.y > TH * T + 40 || p.y + p.h < -40) { hazard(); return; }
+  if (touchSpike(p)) { hazard(); return; }
+
+  if (p.ground && g === 1 && S.tick % 6 === 0) {       // remember the last safe ground
+    const fy = Math.floor((p.y + p.h + 1) / T), ta = Math.floor(p.x / T), tb = Math.floor((p.x + p.w - 1) / T);
+    const ok = c => c === '#' || c === 'M';
+    let near = false; for (let tx = ta - 1; tx <= tb + 1; tx++) if (tileAt(tx, fy - 1) === '^') near = true;
+    if (ok(tileAt(ta, fy)) && ok(tileAt(tb, fy)) && !near) S.safe = { cx: p.x + p.w / 2, fy: p.y + p.h };
+  }
+
+  if (edge.atk) {
+    edge.atk = 0;
+    if (!locked && !(p.ov && p.ov.name === 'attack')) { setOv('attack', { fps:20, dur:24 }); p.atk = new Set(); sfx('atk'); }
+  }
+  if (p.ov && p.ov.name === 'attack') {
+    const f = Math.floor(p.ov.t * 20 / 60);
+    if (f >= 3 && f <= 5) {
+      const r = p.small ? 26 : 56, cx = p.x + p.w / 2;
+      const box = { x: p.face > 0 ? cx : cx - r, y: p.y - 10, w: r, h: p.h + 20 };
+      for (const m of S.mons) if (!m.dead && !p.atk.has(m) && monRects(m).some(q => overlap(box, q))) { p.atk.add(m); damageMon(m, p.evoT > 0 ? 2 : 1, p.face); }
+      for (const s of S.shots) if (!s.dead && overlap(box, { x: s.x - s.r, y: s.y - s.r, w: s.r * 2, h: s.r * 2 })) { s.dead = true; part(s.x, s.y, 5, '#ffd98a'); }
+    }
+  }
+
+  const cx = p.x + p.w / 2, cy = p.y + p.h / 2;
+  for (const k of S.picks) {
+    if (k.got) continue;
+    const dx = cx - k.x, dy = cy - k.y, d = Math.hypot(dx, dy);
+    if (S.magT > 0 && d < 230 && d > 1) { k.x += dx / d * 5; k.y += dy / d * 5; }
+    if (Math.abs(dx) < p.w / 2 + 8 && Math.abs(dy) < p.h / 2 + 8) { k.got = true; S.nuc = Math.min(99, S.nuc + 1); sfx('pick'); part(k.x, k.y, 4, '#ffd98a', true); }
+  }
+  S.cps.forEach((c, i) => {
+    if (c.on || !p.ground || g !== 1 || Math.abs(cx - (c.tx * T + 16)) > 22 || Math.abs(p.y + p.h - 10 * T) > 2) return;
+    c.on = true; S.cp = Math.max(S.cp, i); p.hp = MAXHP; sfx('cp'); toast(`checkpoint ${i + 1} / ${CPS.length} 활성화, 체력 회복`);
+    if (!(p.ov && p.ov.lock)) setOv('wave', { fps:12, dur:48, loop:true });
+    part(c.tx * T + 16, 10 * T - 50, 10, '#ffd98a', true);
+  });
+  S.hint = '';
+  for (const [tx, text] of SIGNS) if (Math.abs(cx - (tx * T + 16)) < 52 && p.y + p.h > 8 * T) S.hint = text;
+
+  const busy = ax || key.jump || key.down || key.atk || p.ov || !p.ground || Math.abs(p.vx) > 0.1;
+  p.idleT = busy ? 0 : p.idleT + 1;
+  if (p.idleT > 480 && (p.idleT - 480) % 150 === 149 && p.hp < MAXHP) { p.hp++; part(cx, p.y, 4, '#f274d2', true); }
+
+  if (p.x > GOAL_X && S.state === 'play') { S.state = 'clear'; S.clearT = 0; sfx('win'); if (S.invT > 0) endInversion(); showClear(); }
+}
+
+/* ====================================================================
+   monsters
+   ==================================================================== */
+function monRects(m) {
+  const r = [{ x: m.x, y: m.y, w: m.w, h: m.h }];
+  if (m.type === 'worm' && m.st === 'rear') {
+    const f = Math.floor(m.t / 6);
+    if (f >= 2 && f <= 5) r.push({ x: m.dir > 0 ? m.x + m.w - 30 : m.x - 6, y: m.y - 30, w: 36, h: 30 });
+  }
+  return r;
+}
+function damageMon(m, d, dir) {
+  m.hp -= d; m.flash = 12; sfx('hit'); part(m.x + m.w / 2, m.y + m.h / 2, 6, '#ffa6e6');
+  if (m.type !== 'octo') { m.vx = dir * 2.5; if (m.st !== 'ceil') m.vy = -3 * m.gdir; }
+  if (m.type === 'leechB' && m.st === 'ceil') { m.st = 'drop'; m.gdir = 1; m.t = 0; }
+  if (m.hp > 0) return;
+  m.dead = true; part(m.x + m.w / 2, m.y + m.h / 2, 18, '#ffa6e6', true);
+  const n = m.type === 'octo' ? 5 : 1;
+  for (let i = 0; i < n; i++) S.picks.push({ x: m.x + m.w / 2 + (i - (n - 1) / 2) * 18, y: Math.min(m.y + m.h - 14, 10 * T - 14), got:false });
+  if (m.type === 'octo') {
+    S.gateOpen = true; S.bossDead = true; sfx('boss'); toast('문어 처치: nuclear pore 개방');
+    if (!(S.p.ov && S.p.ov.lock)) setOv('cheer', { fps:12, dur:72, loop:true });
+  }
+}
+function spit(m) {
+  const p = S.p, sx = m.x + m.w / 2 + m.dir * 34, sy = m.y - 22, n = 42, g = 0.18;
+  const vx = Math.max(-5, Math.min(5, (p.x + p.w / 2 - sx) / n));
+  const vy = Math.max(-8, (p.y + p.h / 2 - sy - 0.5 * g * n * n) / n);
+  S.shots.push({ x:sx, y:sy, vx, vy, g, r:5, kind:'spit', life:240 }); sfx('spit');
+}
+function inkVolley(m) {
+  const p = S.p, sx = m.x + m.w / 2 + m.dir * 40, sy = m.y + m.h * 0.45;
+  const a = Math.atan2(p.y + p.h / 2 - sy, p.x + p.w / 2 - sx);
+  for (const da of [-0.3, 0, 0.3]) S.shots.push({ x:sx, y:sy, vx: Math.cos(a + da) * 3.4, vy: Math.sin(a + da) * 3.4 - 0.5, g:0.04, r:6, kind:'ink', life:220 });
+  sfx('spit');
+}
+function updMon(m) {
+  const d = MT[m.type], p = S.p;
+  if (m.flash > 0) m.flash--;
+  const mcx = m.x + m.w / 2, dx = p.x + p.w / 2 - mcx, adx = Math.abs(dx), dy = (p.y + p.h / 2) - (m.y + m.h / 2), sgn = dx >= 0 ? 1 : -1;
+  let tv = 0, chase = false;
+  if (m.stun > 0) m.stun--;
+  else {
+    m.t++; if (m.cd > 0) m.cd--; if (m.cd2 > 0) m.cd2--;
+    if (m.type === 'worm') {
+      if (m.st === 'walk') {
+        if (Math.abs(mcx - m.home) > 130) m.dir = mcx > m.home ? -1 : 1;
+        tv = m.dir * d.sp * (0.5 + 0.7 * Math.abs(Math.sin(m.t * 0.13)));
+        const near = adx < 210 && Math.abs(dy) < 110;
+        if (near && !m.seen) m.cd = Math.max(m.cd, 40);
+        m.seen = near;
+        if (near) {
+          if (sgn !== m.dir && m.t % 24 === 0) m.dir = sgn;
+          if (m.cd === 0 && sgn === m.dir && m.ground) { m.st = 'rear'; m.t = 0; }
+        }
+      } else { if (m.t === 24) spit(m); if (m.t >= 48) { m.st = 'walk'; m.cd = 170; } }
+    } else if (m.type === 'octo') {
+      const active = adx < 460 && p.x > ARENA[0] - 200;
+      if (m.st === 'walk') {
+        if (active) { chase = true; if (adx > 30) m.dir = sgn; tv = m.dir * d.sp; }
+        if (active && m.cd === 0) { m.st = 'ink'; m.t = 0; }
+        else if (active && m.cd2 === 0 && m.ground && adx < 260) { m.vy = -7.5; m.vx = m.dir * 2.8; m.ground = false; m.cd2 = 280; }
+      } else { if (m.t === 18) inkVolley(m); if (m.t >= 40) { m.st = 'walk'; m.cd = m.hp <= 4 ? 110 : 170; } }
+    } else if (m.st === 'ceil') {
+      const f = Math.floor(m.t / 6) % 8;
+      if (p.gdir < 0 && adx < 280 && Math.abs(dy) < 90) { chase = true; if (adx > 14) m.dir = sgn; tv = m.dir * d.sp * (f >= 4 ? 1.6 : 0.3); }
+      else {
+        if (Math.abs(mcx - m.home) > 70) m.dir = mcx > m.home ? -1 : 1;
+        tv = m.dir * 0.5 * (f >= 4 ? 1.6 : 0.3);
+        if (adx < 34 && dy > 0 && dy < 300 && p.gdir > 0) { m.st = 'drop'; m.gdir = 1; m.t = 0; tv = 0; }
+      }
+    } else if (m.st === 'drop') { if (m.ground && m.t > 3) { m.st = 'land'; m.t = 0; }
+    } else if (m.st === 'walk') {
+      chase = adx < 240 && Math.abs(dy) < 130;
+      if (chase && !m.seen) m.cd = Math.max(m.cd, 50);
+      m.seen = chase;
+      if (chase) { if (adx > 14) m.dir = sgn; } else if (Math.abs(mcx - m.home) > 110) m.dir = mcx > m.home ? -1 : 1;
+      const f = Math.floor(m.t / 5) % 8; tv = m.dir * d.sp * (f >= 4 ? 1.7 : 0.3);
+      if (chase && m.cd === 0 && m.ground && adx < 180 && adx > 50 && Math.abs(dy) < 90 && groundBelow(mcx + m.dir * 110, m.y)) { m.st = 'prep'; m.t = 0; tv = 0; }
+    } else if (m.st === 'prep') { if (m.t >= 20) { m.st = 'leap'; m.vy = -6.8; m.vx = m.dir * 4.4; m.ground = false; m.t = 0; }
+    } else if (m.st === 'leap') { if (m.ground && m.t > 4) { m.st = 'land'; m.t = 0; }
+    } else if (m.st === 'land') { if (m.t >= 28) { m.st = 'walk'; m.cd = 110; } }
+  }
+  const air = m.st === 'leap' || m.st === 'drop' || (m.type === 'octo' && !m.ground);
+  if (!air) {
+    if (m.ground && tv !== 0) {                        // do not walk off ledges or into spikes
+      const fx = tv > 0 ? m.x + m.w + 3 : m.x - 3, fy = m.gdir > 0 ? m.y + m.h + 4 : m.y - 4;
+      const sp = tileAt(Math.floor(fx / T), Math.floor((m.gdir > 0 ? m.y + m.h - 4 : m.y + 4) / T));
+      if (!solidPt(fx, fy) || sp === '^' || sp === 'v') { tv = 0; if (!chase) m.dir *= -1; }
+    }
+    m.vx += (tv - m.vx) * 0.3;
+  }
+  m.vy += 0.5 * m.gdir; if (m.vy * m.gdir > 10) m.vy = 10 * m.gdir;
+  if (moveX(m, m.vx)) { if (!chase && !air) m.dir *= -1; m.vx = 0; }
+  if (m.type === 'octo') { if (m.x < ARENA[0]) { m.x = ARENA[0]; m.vx = 0; } if (m.x + m.w > ARENA[1]) { m.x = ARENA[1] - m.w; m.vx = 0; } }
+  const hy = moveY(m, m.vy); m.ground = false;
+  if (hy) { if (m.vy * m.gdir > 0) m.ground = true; m.vy = 0; }
+  if (m.y > TH * T + 60 || m.y < -120) m.dead = true;
+}
+function updMons() {
+  const p = S.p;
+  for (const m of S.mons) {
+    if (m.dead) continue;
+    updMon(m);
+    if (m.dead || S.state !== 'play') continue;
+    if (!monRects(m).some(r => overlap(r, p))) continue;
+    if (p.evoT > 0) { if (m.flash === 0 && S.tick >= (m.ct || 0)) { m.ct = S.tick + (m.type === 'octo' ? 30 : 0); damageMon(m, m.type === 'octo' ? 1 : 2, (m.x + m.w / 2) >= (p.x + p.w / 2) ? 1 : -1); } }
+    else if (p.gdir === 1 && m.gdir === 1 && p.vy > 1 && p.py + p.h <= m.y + 10) {      // stomp
+      damageMon(m, 1, p.face); p.vy = -7.5; p.jumps = 1; p.cut = true;
+    } else if (m.stun === 0) hurt(m.x + m.w / 2);
+  }
+  S.mons = S.mons.filter(m => !m.dead);
+}
+function updShots() {
+  const p = S.p;
+  for (const s of S.shots) {
+    if (s.dead) continue;
+    s.vy += s.g; s.x += s.vx; s.y += s.vy; s.life--;
+    if (s.life <= 0 || solidPt(s.x, s.y)) { s.dead = true; part(s.x, s.y, 4, s.kind === 'ink' ? '#3a2a86' : '#ffb3c8'); continue; }
+    if (s.x + s.r > p.x && s.x - s.r < p.x + p.w && s.y + s.r > p.y && s.y - s.r < p.y + p.h) {
+      s.dead = true;
+      if (p.evoT > 0) { part(s.x, s.y, 4, '#8ff0d6'); continue; }
+      const dth = S.deaths;
+      if (hurt(s.x) && s.kind === 'ink' && S.deaths === dth) S.inkT = 170;
+    }
+  }
+  S.shots = S.shots.filter(s => !s.dead);
+}
+
+/* ====================================================================
+   frame update
+   ==================================================================== */
+function update() {
+  S.tick++;
+  for (const q of S.parts) { q.x += q.vx; q.y += q.vy; q.vy += 0.12; q.life--; }
+  S.parts = S.parts.filter(q => q.life > 0);
+  for (const q of S.ghosts) q.life--;
+  S.ghosts = S.ghosts.filter(q => q.life > 0);
+  if (S.gateOpen && S.gateA < 1) S.gateA = Math.min(1, S.gateA + 0.03);
+  if (S.toastT > 0) S.toastT--;
+  if (S.state === 'clear') { S.clearT++; const p = S.p; p.vx = 0; p.vy += 0.5; moveY(p, p.vy) && (p.vy = 0); return; }
+  if (S.state !== 'play') return;
+  S.time += 1 / 60;
+  for (const k in S.cd) if (S.cd[k] > 0) S.cd[k]--;
+  if (S.invT > 0 && --S.invT === 0) endInversion();
+  if (S.p.small) { if (S.delT > 0) S.delT--; if (S.delT === 0) grow(); }
+  if (S.synT > 0) S.synT--;
+  if (S.magT > 0) S.magT--;
+  if (S.inkT > 0) S.inkT--;
+  for (const d of S.dups) d.t--;
+  S.dups = S.dups.filter(d => d.t > 0);
+  updPlayer(); updMons(); updShots();
+  const p = S.p, tx = p.x + p.w / 2 - VW / 2 + p.face * 36;
+  cam.x += (Math.max(0, Math.min(TW * T - VW, tx)) - cam.x) * 0.14;
+  if (cam.shake > 0) cam.shake--;
+}
+
+/* ====================================================================
+   rendering: prebuilt layers
+   ==================================================================== */
+const lvl = document.createElement('canvas'); lvl.width = TW * T; lvl.height = VH;
+const far = document.createElement('canvas'); far.width = 1024; far.height = VH;
+const mid = document.createElement('canvas'); mid.width = 1024; mid.height = VH;
+const vig = document.createElement('canvas'); vig.width = VW; vig.height = VH;
+function disc(g, cx, cy, r, color) { g.fillStyle = color; for (let dy = -r; dy < r; dy += 2) { const w = Math.round(Math.sqrt(r * r - dy * dy) / 2) * 2; g.fillRect(Math.round(cx - w), Math.round(cy + dy), w * 2, 2); } }
+function spikeTile(g, x, y, up) {
+  for (let i = 0; i < 3; i++) for (let r = 0; r < 9; r++) {
+    const w = 2 + r, px = x + 1 + i * 10 + (9 - r) / 2 | 0, py = up ? y + T - 2 * (9 - r) : y + 2 * (8 - r);
+    g.fillStyle = r < 2 ? '#ffd0dd' : (r < 6 ? '#ff5d8f' : '#b8326a'); g.fillRect(px, py, w, 2);
+  }
+}
+function buildLayers() {
+  let g = lvl.getContext('2d'); g.clearRect(0, 0, lvl.width, lvl.height);
+  const st = (x, y) => { if (y >= TH) return true; const c = tileAt(x, y); return c === '#' || c === 'M'; };
+  for (let x = 0; x < TW; x++) if (grid[10][x] === '.' && grid[11][x] === '.') {
+    const gr = g.createLinearGradient(0, 296, 0, 384); gr.addColorStop(0, 'rgba(255,93,143,0)'); gr.addColorStop(1, 'rgba(255,93,143,.3)');
+    g.fillStyle = gr; g.fillRect(x * T, 296, T, 88);
+  }
+  for (let x = 0; x < TW; x++) if (grid[0][x] === '.') {
+    const gr = g.createLinearGradient(0, 0, 0, 72); gr.addColorStop(0, 'rgba(255,93,143,.3)'); gr.addColorStop(1, 'rgba(255,93,143,0)');
+    g.fillStyle = gr; g.fillRect(x * T, 0, T, 72);
+  }
+  for (let ty = 0; ty < TH; ty++) for (let tx = 0; tx < TW; tx++) {
+    const c = grid[ty][tx], x = tx * T, y = ty * T;
+    if (c === '^') spikeTile(g, x, y, true);
+    else if (c === 'v') spikeTile(g, x, y, false);
+    else if (c === '#') {
+      g.fillStyle = '#241656'; g.fillRect(x, y, T, T);
+      g.fillStyle = '#2c1c68'; g.fillRect(x, y + 15, T, 2);                       // linker DNA
+      for (let j = 0; j < 2; j++) for (let i = 0; i < 2; i++) {                    // nucleosome beads
+        const bx = x + 3 + i * 16, by = y + 3 + j * 16;
+        g.fillStyle = '#30207a'; g.fillRect(bx + 1, by, 8, 10); g.fillRect(bx, by + 1, 10, 8);
+        g.fillStyle = '#3d2c92'; g.fillRect(bx + 2, by + 2, 3, 2);
+      }
+      if (!st(tx, ty - 1)) { g.fillStyle = '#9d88f2'; g.fillRect(x, y, T, 2); g.fillStyle = '#7b64d8'; g.fillRect(x, y + 2, T, 2); g.fillStyle = '#5139a8'; g.fillRect(x, y + 4, T, 1); }
+      if (!st(tx, ty + 1)) { g.fillStyle = '#7b64d8'; g.fillRect(x, y + T - 2, T, 2); g.fillStyle = '#5139a8'; g.fillRect(x, y + T - 3, T, 1); }
+      if (!st(tx - 1, ty)) { g.fillStyle = '#5139a8'; g.fillRect(x, y, 2, T); }
+      if (!st(tx + 1, ty)) { g.fillStyle = '#5139a8'; g.fillRect(x + T - 2, y, 2, T); }
+    }
+  }
+  /* nuclear envelope: inner and outer membrane with perinuclear space, pore rings */
+  const ex = 210 * T, ew = 4 * T;
+  for (const [y0, y1] of [[0, 7 * T], [10 * T, VH]]) {
+    g.fillStyle = '#2a1238'; g.fillRect(ex, y0, ew, y1 - y0);
+    for (const bx of [ex, ex + ew - 20]) {
+      g.fillStyle = '#7a2f77'; g.fillRect(bx + 4, y0, 12, y1 - y0);
+      for (let y = y0 + 1; y < y1 - 3; y += 6) { g.fillStyle = '#f274d2'; g.fillRect(bx, y, 4, 4); g.fillRect(bx + 16, y, 4, 4); g.fillStyle = '#ffa6e6'; g.fillRect(bx, y, 2, 2); g.fillRect(bx + 16, y, 2, 2); }
+    }
+  }
+  for (const y of [7 * T - 8, 10 * T]) {
+    g.fillStyle = '#ffd98a'; g.fillRect(ex - 4, y, ew + 8, 8); g.fillStyle = '#fff6d8'; g.fillRect(ex - 4, y, ew + 8, 2); g.fillStyle = '#b8863a'; g.fillRect(ex - 4, y + 6, ew + 8, 2);
+    for (let x = ex + 6; x < ex + ew; x += 20) { g.fillStyle = '#b8863a'; g.fillRect(x, y + 2, 8, 4); }
+  }
+  g.fillStyle = 'rgba(255,217,138,.35)';                                           // nuclear basket and cytoplasmic filaments
+  for (let i = 0; i < 20; i++) { g.fillRect(ex - 6 - i * 2, 7 * T + i * 2, 2, 2); g.fillRect(ex - 6 - i * 2, 10 * T - 2 - i * 2, 2, 2); }
+  for (let i = 0; i < 12; i++) { g.fillRect(ex + ew + 6 + i * 2, 7 * T - 4 - i * 2, 2, 2); g.fillRect(ex + ew + 6 + i * 2, 7 * T + 8 + i, 2, 2); }
+
+  g = far.getContext('2d'); const r1 = mulberry(11);
+  for (let i = 0; i < 28; i++) {
+    const x = r1() * 1024, y = r1() * VH, r = 26 + r1() * 64, c = ['rgba(60,35,120,.30)', 'rgba(110,45,130,.16)', 'rgba(40,60,140,.18)'][i % 3];
+    for (const ox of [-1024, 0, 1024]) disc(g, x + ox, y, r, c);
+  }
+  g = mid.getContext('2d'); const r2 = mulberry(5);
+  for (let k = 0; k < 7; k++) {                                                    // chromatin fibres: beads on a string
+    const base = 30 + r2() * (VH - 60), A = 14 + r2() * 26, B = 6 + r2() * 12, f1 = (1 + (r2() * 3 | 0)) * 2 * Math.PI / 1024, f2 = (4 + (r2() * 5 | 0)) * 2 * Math.PI / 1024, ph = r2() * 6;
+    for (let s = 0, i = 0; s < 1024; s += 6, i++) {
+      const y = base + A * Math.sin(s * f1 + ph) + B * Math.sin(s * f2 + ph * 2);
+      if (i % 5 === 0) { g.fillStyle = 'rgba(242,116,210,.22)'; g.fillRect(s - 1, Math.round(y) - 2, 6, 6); }
+      else { g.fillStyle = 'rgba(157,136,242,.22)'; g.fillRect(s, Math.round(y), 3, 3); }
+    }
+  }
+  g = vig.getContext('2d'); const vg = g.createRadialGradient(VW / 2, VH / 2, 150, VW / 2, VH / 2, 400);
+  vg.addColorStop(0, 'rgba(13,7,24,0)'); vg.addColorStop(1, 'rgba(13,7,24,.6)'); g.fillStyle = vg; g.fillRect(0, 0, VW, VH);
+}
+
+/* ====================================================================
+   rendering: frame
+   ==================================================================== */
+function playerFrame() {
+  const p = S.p, f8 = n => Math.floor(S.tick / n) % 8;
+  if (S.state === 'clear') return ['cheer', f8(5)];
+  if (p.ov) { const n = ROW[p.ov.name][1]; let f = Math.floor(p.ov.t * p.ov.fps / 60); f = p.ov.loop ? f % n : Math.min(n - 1, f); return [p.ov.name, f]; }
+  if (!p.ground) { const v = p.vy * p.gdir; return ['jump', v < -2 ? 3 : (v < 2 ? 4 : 5)]; }
+  if (p.crouch) return ['crouch', 3];
+  if (Math.abs(p.vx) > 3) return ['run', f8(4)];
+  if (Math.abs(p.vx) > 0.3) return ['walk', f8(5)];
+  if (p.idleT > 480) return ['sleep', f8(9)];
+  return ['idle', f8(8)];
+}
+const JUMP_OY = [0, 0, 6, 14, 17, 9, 0, 0];
+function drawSprite(name, f, fx, fy, face, gdir, small, evo, alpha) {
+  const img = (evo && name !== 'evolve') ? IMG.pevo : IMG.player, sc = small ? SMS : 1;
+  let oy = 0; if (name === 'jump') oy = JUMP_OY[f]; else if (name === 'crouch') oy = -3;
+  ctx.save(); ctx.translate(Math.round(fx), Math.round(fy)); ctx.scale(face * sc, gdir * sc);
+  if (alpha < 1) ctx.globalAlpha = alpha;
+  ctx.drawImage(img, f * 96, ROW[name][0] * 96, 96, 96, -48, -ANCH + oy, 96, 96);
+  ctx.restore();
+}
+function star(x, y, s, c) { ctx.fillStyle = c; ctx.fillRect(x - s, y, s * 2 + 1, 1); ctx.fillRect(x, y - s, 1, s * 2 + 1); }
+function drawMon(m, cx) {
+  const d = MON[m.type]; let f;
+  if (m.type === 'worm') f = m.st === 'rear' ? Math.min(7, Math.floor(m.t / 6)) : 8 + Math.floor(m.t / 8) % 8;
+  else if (m.type === 'octo') f = Math.floor(m.t / (m.st === 'ink' ? 3 : 6)) % 16;
+  else if (m.st === 'prep') f = m.t < 10 ? 3 : 4;
+  else if (m.st === 'leap' || m.st === 'drop') f = 1;
+  else if (m.st === 'land') f = 0;
+  else f = Math.floor(m.t / (m.st === 'ceil' ? 6 : 5)) % 8;
+  const x = Math.round(m.x + m.w / 2 - cx), y = Math.round(m.gdir > 0 ? m.y + m.h : m.y);
+  ctx.save(); ctx.translate(x, y); ctx.scale(d.right ? m.dir : -m.dir, m.gdir);
+  ctx.drawImage(m.flash > 6 ? IMG.monW : IMG.mon, f * d.cw, d.y, d.cw, d.ch, -Math.round(d.cw / 2), -(d.ch - 1), d.cw, d.ch);
+  ctx.restore();
+  if (m.stun > 0) for (let i = 0; i < 3; i++) { const a = S.tick * 0.12 + i * 2.1; star(Math.round(x + Math.cos(a) * 16), Math.round(m.gdir > 0 ? m.y - 10 + Math.sin(a) * 3 : m.y + m.h + 10), 2, '#ffd98a'); }
+}
+function draw() {
+  const p = S.p;
+  const cx = Math.max(0, Math.min(TW * T - VW, Math.round(cam.x) + (cam.shake > 0 ? Math.round((rnd() - .5) * 4) : 0)));
+  ctx.fillStyle = '#150a25'; ctx.fillRect(0, 0, VW, VH);
+  let o = -Math.floor((cx * 0.25) % 1024); ctx.drawImage(far, o, 0); ctx.drawImage(far, o + 1024, 0);
+  disc(ctx, 260 - cx * 0.5, 170, 130, 'rgba(150,60,150,.20)'); disc(ctx, 250 - cx * 0.5, 180, 78, 'rgba(200,90,180,.14)');   // nucleolus
+  o = -Math.floor((cx * 0.5) % 1024); ctx.drawImage(mid, o, 0); ctx.drawImage(mid, o + 1024, 0);
+  const cyX = 214 * T - cx;                                                         // cytoplasm beyond the envelope
+  if (cyX < VW) { ctx.fillStyle = '#0d2a3a'; ctx.fillRect(Math.max(0, cyX), 0, VW, VH); ctx.fillStyle = 'rgba(143,240,214,.25)';
+    for (let i = 0; i < 40; i++) ctx.fillRect(cyX + 12 + (i * 53) % 300, 40 + (i * 97) % 270, 3, 3); }
+  ctx.fillStyle = 'rgba(228,220,255,.32)'; ctx.font = '12px Galmuri11, monospace'; ctx.textBaseline = 'top';
+  ctx.fillText('NUCLEOLUS', 40 - cx, 46); ctx.fillText('NUCLEAR PORE', 205 * T - cx, 44); ctx.fillText('CYTOPLASM', 215 * T - cx, 44);
+
+  ctx.drawImage(lvl, cx, 0, VW, VH, 0, 0, VW, VH);
+
+  const tx0 = Math.floor(cx / T), tx1 = tx0 + 21;
+  for (let ty = 1; ty < TH; ty++) for (let tx = tx0; tx <= tx1; tx++) {             // syntenic blocks
+    if (tileAt(tx, ty) !== 'S') continue;
+    const x = tx * T - cx, y = ty * T;
+    if (S.synT > 0 && (S.synT > 90 || S.tick % 10 < 6)) {
+      ctx.fillStyle = '#1b1140'; ctx.fillRect(x, y, T, T); ctx.fillStyle = '#8ff0d6'; ctx.fillRect(x + 1, y + 1, T - 2, T - 2);
+      ctx.fillStyle = '#d8fff4'; ctx.fillRect(x + 1, y + 1, T - 2, 3); ctx.fillStyle = '#3fae96'; ctx.fillRect(x + 1, y + T - 6, T - 2, 5);
+      ctx.fillStyle = '#f274d2'; ctx.fillRect(x + 6, y + 8, 6, 14); ctx.fillStyle = '#8aa8f8'; ctx.fillRect(x + 18, y + 8, 6, 14);
+    } else { ctx.fillStyle = 'rgba(143,240,214,.4)'; for (let i = 0; i < T; i += 6) { ctx.fillRect(x + i, y, 3, 1); ctx.fillRect(x + i, y + T - 1, 3, 1); ctx.fillRect(x, y + i, 1, 3); ctx.fillRect(x + T - 1, y + i, 1, 3); } }
+  }
+  for (const d of S.dups) {                                                         // duplicated segment
+    if (d.t < 70 && S.tick % 8 < 3) continue;
+    const x = d.tx * T - cx, y = d.ty * T;
+    ctx.fillStyle = '#1b1140'; ctx.fillRect(x, y, T, T); ctx.fillStyle = '#9d88f2'; ctx.fillRect(x + 1, y + 1, T - 2, T - 2);
+    ctx.fillStyle = '#b9a9ff'; ctx.fillRect(x + 1, y + 1, T - 2, 4); ctx.fillStyle = '#f274d2'; ctx.fillRect(x + 1, y + 10, T - 2, 8); ctx.fillStyle = '#7b64d8'; ctx.fillRect(x + 1, y + T - 7, T - 2, 6);
+  }
+  if (S.gateA < 1) {                                                                // pore gate
+    const gx = 210 * T - cx, h = Math.round(3 * T * (1 - S.gateA));
+    for (let i = 0; i < 3; i++) { ctx.fillStyle = '#b8863a'; ctx.fillRect(gx + 3 + i * 10, 7 * T, 6, h); ctx.fillStyle = '#ffd98a'; ctx.fillRect(gx + 3 + i * 10, 7 * T, 3, h); }
+  }
+  for (const [tx] of SIGNS) {
+    const x = tx * T + 6 - cx; if (x < -30 || x > VW) continue;
+    ctx.fillStyle = '#5139a8'; ctx.fillRect(x + 9, 10 * T - 16, 2, 16); ctx.fillStyle = '#ffd98a'; ctx.fillRect(x, 10 * T - 32, 20, 16);
+    ctx.fillStyle = '#1b1140'; ctx.fillRect(x + 2, 10 * T - 30, 16, 12); ctx.fillStyle = '#ffd98a'; ctx.fillRect(x + 9, 10 * T - 28, 2, 2); ctx.fillRect(x + 9, 10 * T - 25, 2, 5);
+  }
+  S.cps.forEach(c => {
+    const x = c.tx * T + 14 - cx; if (x < -30 || x > VW) return;
+    const col = c.on ? '#ffd98a' : '#5b4aa8', top = 10 * T - 50;
+    ctx.fillStyle = col; ctx.fillRect(x, top + 10, 4, 40);
+    ctx.fillRect(x + 1, top - 6, 2, 16); ctx.fillRect(x - 2, top - 3, 8, 10); ctx.fillRect(x - 5, top, 14, 4);
+    if (c.on) { ctx.fillStyle = '#fff6d8'; ctx.fillRect(x, top, 4, 4); const r = 9 + Math.floor(S.tick / 10) % 3 * 2; ctx.fillStyle = 'rgba(255,217,138,.5)'; ctx.fillRect(x + 2 - r, top + 2, 1, 1); ctx.fillRect(x + 2 + r, top + 2, 1, 1); ctx.fillRect(x + 2, top + 2 - r, 1, 1); }
+  });
+  if (S.marker) {
+    const mx = Math.round(S.marker.x - cx), my = Math.round(S.marker.y);
+    ctx.globalAlpha = 0.55 + 0.15 * Math.sin(S.tick * 0.1); ctx.drawImage(IMG.player, 11 * 96 + 52, 7 * 96 + 10, 32, 80, mx - 16, my - 79, 32, 80); ctx.globalAlpha = 1;
+  }
+  for (const k of S.picks) {
+    if (k.got) continue;
+    const x = Math.round(k.x - cx), y = Math.round(k.y + Math.sin(S.tick * 0.08 + k.x) * 2);
+    if (x < -10 || x > VW + 10) continue;
+    ctx.fillStyle = '#b8863a'; ctx.fillRect(x - 2, y - 5, 4, 10); ctx.fillRect(x - 5, y - 2, 10, 4); ctx.fillRect(x - 4, y - 4, 8, 8);
+    ctx.fillStyle = '#ffd98a'; ctx.fillRect(x - 1, y - 4, 2, 8); ctx.fillRect(x - 4, y - 1, 8, 2); ctx.fillRect(x - 3, y - 3, 6, 6);
+    ctx.fillStyle = '#fff6d8'; ctx.fillRect(x - 2, y - 2, 2, 2);
+  }
+  for (const m of S.mons) if (!m.dead && m.x - cx > -160 && m.x - cx < VW + 60) drawMon(m, cx);
+  for (const s of S.shots) {
+    const x = Math.round(s.x - cx), y = Math.round(s.y), r = s.r;
+    ctx.fillStyle = '#1b1140'; ctx.fillRect(x - r, y - r + 1, r * 2, r * 2 - 2); ctx.fillRect(x - r + 1, y - r, r * 2 - 2, r * 2);
+    ctx.fillStyle = s.kind === 'ink' ? '#3a2a86' : '#ff9cb8'; ctx.fillRect(x - r + 1, y - r + 1, r * 2 - 2, r * 2 - 2);
+    ctx.fillStyle = s.kind === 'ink' ? '#7b64d8' : '#ffe0e8'; ctx.fillRect(x - r + 2, y - r + 2, 2, 2);
+  }
+  for (const q of S.ghosts) drawSprite(q.name, q.f, q.x - cx, q.y, q.face, q.gdir, q.small, q.evo, q.life / 16 * 0.5);
+  {
+    const [name, f] = playerFrame();
+    const blink = p.inv > 0 && p.evoT === 0 && S.tick % 6 < 3;
+    drawSprite(name, f, p.x + p.w / 2 - cx, p.gdir > 0 ? p.y + p.h : p.y, p.face, p.gdir, p.small, p.evoT > 0, blink ? 0.35 : 1);
+    if (p.evoT > 0 && p.evoT < 120 && S.tick % 10 < 5) star(Math.round(p.x + p.w / 2 - cx), Math.round(p.y - 8), 3, '#8ff0d6');
+  }
+  for (const q of S.parts) { const x = Math.round(q.x - cx), y = Math.round(q.y); if (q.star) star(x, y, 2, q.color); else { ctx.fillStyle = q.color; ctx.fillRect(x, y, 2, 2); } }
+  if (S.inkT > 0) {                                                                 // ink: vision narrowed around the player
+    const a = Math.min(1, S.inkT / 30) * 0.93, px = p.x + p.w / 2 - cx, py = p.y + p.h / 2;
+    const gr = ctx.createRadialGradient(px, py, 34, px, py, 130); gr.addColorStop(0, 'rgba(8,4,16,0)'); gr.addColorStop(1, `rgba(8,4,16,${a})`);
+    ctx.fillStyle = gr; ctx.fillRect(0, 0, VW, VH);
+  }
+  ctx.drawImage(vig, 0, 0);
+}
+
+/* ====================================================================
+   HUD
+   ==================================================================== */
+const hud = {};
+function buildHud() {
+  const hp = $('hp'); for (let i = 0; i < MAXHP; i++) hp.appendChild(document.createElement('i'));
+  const bar = $('skills');
+  SK.forEach(s => {
+    const b = document.createElement('button'); b.type = 'button'; b.className = 'sk'; b.title = `${s.name}: ${s.desc}`;
+    b.innerHTML = `<span class="k">${s.code}</span><canvas width="40" height="40"></canvas><span class="n"><span class="full">${s.name}</span><span class="abbr">${s.ab}</span></span><span class="c"></span>`;
+    b.addEventListener('mousedown', e => e.preventDefault());
+    b.addEventListener('click', () => { cast(s.id); $('stage').focus(); });
+    bar.appendChild(b); s.el = b; s.cdEl = b.querySelector('.c');
+    const g = b.querySelector('canvas').getContext('2d'); g.imageSmoothingEnabled = false;
+    g.drawImage(IMG.player, s.f * 96, ROW[s.id][0] * 96 + 8, 96, 88, 0, 2, 40, 37);
+  });
+}
+function setText(id, v) { if (hud[id] !== v) { hud[id] = v; $(id).textContent = v; } }
+function updHud() {
+  const p = S.p;
+  if (hud.hp !== p.hp) { hud.hp = p.hp; [...$('hp').children].forEach((el, i) => el.className = i < p.hp ? '' : 'off'); $('hp').setAttribute('aria-label', '체력 ' + p.hp); }
+  setText('nuc', `${S.nuc} / ${EVO_COST}`);
+  const gw = Math.min(100, S.nuc / EVO_COST * 100) + '%'; if (hud.gw !== gw) { hud.gw = gw; $('gauge').firstElementChild.style.width = gw; $('gauge').className = S.nuc >= EVO_COST ? 'full' : ''; }
+  const t = S.time, tt = `${Math.floor(t / 60)}:${String(Math.floor(t % 60)).padStart(2, '0')}.${Math.floor(t * 10 % 10)}`; setText('time', tt);
+  setText('deaths', String(S.deaths));
+  const on = { inversion: S.invT > 0, deletion: p.small, synteny: S.synT > 0, evolve: p.evoT > 0, fission: !!S.marker };
+  const na = { fusion: !S.marker, evolve: S.nuc < EVO_COST && p.evoT === 0 };
+  for (const s of SK) {
+    const cls = 'sk' + (on[s.id] ? ' on' : '') + (na[s.id] ? ' na' : ''); if (s.cls !== cls) { s.cls = cls; s.el.className = cls; }
+    const h = Math.round(S.cd[s.id] / CDMAX[s.id] * 100) + '%'; if (s.h !== h) { s.h = h; s.cdEl.style.height = h; }
+  }
+  const hint = S.state === 'play' ? S.hint : ''; if (hud.hint !== hint) { hud.hint = hint; $('hint').textContent = hint; $('hint').hidden = !hint; }
+  const ts = S.toastT > 0 ? S.toast : ''; if (hud.toast !== ts) { hud.toast = ts; $('toast').textContent = ts; $('toast').hidden = !ts; }
+  const oc = S.mons.find(m => m.type === 'octo'), show = !!oc && Math.abs(oc.x - p.x) < 520 && S.state === 'play';
+  if (hud.boss !== show) { hud.boss = show; $('boss').hidden = !show; }
+  if (show) { const w = Math.max(0, oc.hp / oc.max * 100) + '%'; if (hud.bw !== w) { hud.bw = w; $('bossBar').style.width = w; } }
+}
+
+/* ====================================================================
+   overlays, input, loop
+   ==================================================================== */
+const TITLE_HTML = $('ovBox').innerHTML;
+function showOverlay(html) { $('ovBox').innerHTML = html; $('ov').hidden = false; const b = $('bGo'); if (b) b.addEventListener('click', go); }
+function hideOverlay() { $('ov').hidden = true; $('stage').focus(); }
+function go() {
+  if (!booted) return;
+  if (!AC) { try { AC = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) { AC = null; } }
+  if (AC && AC.state === 'suspended') AC.resume().catch(() => {});
+  if (S.state === 'clear') reset();
+  if (S.state === 'title') S.state = 'play';
+  paused = false; hideOverlay();
+}
+function pause() {
+  if (S.state !== 'play') return;
+  paused = true;
+  const skills = '<dl>' + SK.map(q => `<dt>[${q.code}] ${q.name}</dt><dd>${q.desc}</dd>`).join('') + '</dl>';
+  showOverlay(TITLE_HTML.replace('핵막 탈출', '일시정지').replace(/<p>.*?<\/p>/s, '').replace('<button', skills + '<button').replace('시작 (Enter)', '계속 (Enter)'));
+}
+function showClear() {
+  const t = S.time, tt = `${Math.floor(t / 60)}분 ${(t % 60).toFixed(1)}초`;
+  showOverlay(`<h1>탈출 완료</h1><p>nuclear pore를 통과해 cytoplasm에 도달했다.</p><dl><dt>소요 시간</dt><dd>${tt}</dd><dt>사망 횟수</dt><dd>${S.deaths}</dd><dt>남은 nucleotide</dt><dd>${S.nuc}</dd></dl><button class="go" id="bGo" type="button">처음부터 다시 (Enter)</button>`);
+}
+const KEYMAP = { ArrowLeft:'left', KeyA:'left', ArrowRight:'right', KeyD:'right', ArrowDown:'down', KeyS:'down', Space:'jump', ArrowUp:'jump', KeyW:'jump',
+  ShiftLeft:'run', ShiftRight:'run', KeyJ:'atk', KeyX:'atk' };
+function press(k) { if (!key[k]) { if (k === 'jump') edge.jump = 7; if (k === 'atk') edge.atk = 1; } key[k] = 1; }
+addEventListener('keydown', e => {
+  if (e.ctrlKey || e.metaKey || e.altKey) return;
+  const k = KEYMAP[e.code];
+  if (k) { press(k); e.preventDefault(); return; }
+  const m = /^(?:Digit|Numpad)(\d)$/.exec(e.code);
+  if (m) { const s = SK.find(q => q.code === m[1]); if (s && !e.repeat) cast(s.id); e.preventDefault(); return; }
+  if (e.repeat) return;
+  if (e.code === 'Enter') { if (!$('ov').hidden) { go(); e.preventDefault(); } }
+  else if (e.code === 'KeyP' || e.code === 'Escape') { if (paused) go(); else pause(); }
+  else if (e.code === 'KeyV') wave();
+  else if (e.code === 'KeyR') { if (S.state === 'play' && !paused) { S.deaths++; respawn(); toast('checkpoint에서 재개'); } }
+  else if (e.code === 'KeyM') toggleMute();
+});
+addEventListener('keyup', e => { const k = KEYMAP[e.code]; if (k) { key[k] = 0; e.preventDefault(); } });
+addEventListener('blur', () => { for (const k in key) key[k] = 0; if (S && S.state === 'play' && !paused && !G.manual) pause(); });
+function toggleMute() { muted = !muted; $('bMute').textContent = muted ? '소리 꺼짐' : '소리 켜짐'; }
+$('bMute').addEventListener('click', () => { toggleMute(); $('stage').focus(); });
+$('bPause').addEventListener('click', () => { if (paused) go(); else if (S.state === 'play') pause(); });
+$('bGo').addEventListener('click', go);
+document.querySelectorAll('#touch button').forEach(b => {
+  const k = b.dataset.k;
+  b.addEventListener('pointerdown', e => { e.preventDefault(); press(k); b.setPointerCapture(e.pointerId); });
+  const up = e => { e.preventDefault(); key[k] = 0; };
+  b.addEventListener('pointerup', up); b.addEventListener('pointercancel', up);
+});
+
+let last = 0, acc = 0;
+function frame(ts) {
+  requestAnimationFrame(frame);
+  if (!booted) return;
+  const dt = Math.min(100, ts - (last || ts)); last = ts;
+  if (!paused && !G.manual) { acc += dt; let n = 0; while (acc >= STEP && n++ < 6) { update(); acc -= STEP; } if (n > 6) acc = 0; }
+  draw(); updHud();
+}
+function loadImg(name, src) { return new Promise((res, rej) => { const i = new Image(); i.onload = () => { IMG[name] = i; res(); }; i.onerror = () => rej(new Error(src)); i.src = src; }); }
+
+function start(data) {
+  Promise.all([loadImg('player', 'player.png'), loadImg('pevo', 'player_evo.png'), loadImg('mon', 'monsters.png'), loadImg('monW', 'monsters_white.png')]).then(() => {
+    buildLayers(); buildHud(); reset(data && data.cp >= 0 ? data : null);
+    if (data && data.cp >= 0) $('bGo').textContent = `checkpoint ${S.cp + 1}에서 이어서 시작 (Enter)`;
+    booted = true;
+    if (document.fonts && document.fonts.load) document.fonts.load('12px Galmuri11').catch(() => {});
+    window.claude?.hot?.snapshot?.(() => ({ cp: S.cp, nuc: S.nuc, deaths: S.deaths, time: S.time, gate: S.gateOpen }));
+  }).catch(err => { $('ovBox').innerHTML = `<h1>불러오기 실패</h1><p>이미지 파일을 읽지 못했다: ${err.message}. 페이지를 새로 고치면 다시 시도한다.</p>`; });
+}
+/* debug / test hooks */
+Object.assign(G, { key, edge, cast, press, go, wave, T, step(n) { for (let i = 0; i < (n || 1); i++) update(); draw(); updHud(); }, cam, snapCam, grid, tileAt });
+window.G = G;
+requestAnimationFrame(frame);
+if (window.claude?.hot?.ready) window.claude.hot.ready(start); else start(window.claude?.hot?.data ?? {});
+})();
+</script>
+</body>
+</html>
