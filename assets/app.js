@@ -53,8 +53,8 @@ function growBars(){document.querySelectorAll('.bar i').forEach(function(i){i.st
 
 /* topology */
 var dist='scaled',TN={scaled:['T1 fits best; the SSE difference to the next topology is 6.9%.','T1 が最適で、次点の位相との SSE の差は 6.9% です。'],binary:['T2 fits best; the SSE difference to the next topology is 24.8%. The result depends on the distance definition.','T2 が最適で、次点の位相との SSE の差は 24.8% です。結果は距離の定義によって変わります。']},BEST={scaled:'T1',binary:'T2'};
-function tnote(){document.querySelectorAll('.seg button').forEach(function(b){b.setAttribute('aria-pressed',b.dataset.d===dist)});document.querySelectorAll('.topo div').forEach(function(d){d.classList.toggle('best',d.dataset.t===BEST[dist])});document.getElementById('tnote').textContent=TN[dist][H.dataset.lang==='ja'?1:0]}
-document.querySelectorAll('.seg button').forEach(function(b){b.addEventListener('click',function(){dist=b.dataset.d;tnote()})});
+function tnote(){document.querySelectorAll('.seg button').forEach(function(b){b.setAttribute('aria-pressed',b.dataset.d===dist)});document.querySelectorAll('.topo div').forEach(function(d){d.classList.toggle('best',d.dataset.t===BEST[dist])});document.querySelectorAll('.tnote').forEach(function(n){n.textContent=TN[dist][H.dataset.lang==='ja'?1:0]})}
+document.addEventListener('click',function(e){var b=e.target.closest('.seg button');if(b){dist=b.dataset.d;tnote()}});
 
 /* figure tabs */
 function fig(n){document.querySelectorAll('.ftabs button').forEach(function(b){b.setAttribute('aria-selected',b.dataset.f==n)});document.querySelectorAll('.fig').forEach(function(f){f.classList.toggle('on',f.dataset.fig==n)})}
@@ -98,7 +98,7 @@ var TITLES={research:['Research','研究'],publications:['Publications','論文'
 var curView=null,scrollPos={},navClick=false;
 document.addEventListener('click',function(e){var a=e.target.closest('a[href^="#/"]');if(a)navClick=true});
 function setTitle(){var v=curView||'home',L=H.dataset.lang==='ja'?1:0;document.title=(v==='home'?'Geon-woo Lee — In silico paleontology':TITLES[v][L]+' — Geon-woo Lee')}
-function parse(){var h=location.hash.replace(/^#\/?/,''),q={};if(h.indexOf('?')>=0){h.split('?')[1].split('&').forEach(function(kv){if(!kv)return;var i=kv.indexOf('=');q[i<0?kv:kv.slice(0,i)]=i<0?'':decodeURIComponent(kv.slice(i+1))});h=h.split('?')[0]}
+function parse(){var h=location.hash.replace(/^#\/?/,''),q={};if(/^f\d\d$/.test(h)){q._f=h;h=''}if(h.indexOf('?')>=0){h.split('?')[1].split('&').forEach(function(kv){if(!kv)return;var i=kv.indexOf('=');q[i<0?kv:kv.slice(0,i)]=i<0?'':decodeURIComponent(kv.slice(i+1))});h=h.split('?')[0]}
  return {v:VIEWS.indexOf(h)>0?h:'home',q:q}}
 function route(){var r=parse(),v=r.v,q=r.q,changed=v!==curView;
  if(curView!==null&&changed)scrollPos[curView]=window.scrollY;
@@ -114,7 +114,7 @@ function route(){var r=parse(),v=r.v,q=r.q,changed=v!==curView;
   if(window.heroPanel)heroPanel.hide();
   if(m){setTimeout(function(){document.getElementById('figs').scrollIntoView()},30);navClick=false;return}
   if(!changed){if(q.s&&navClick&&window.scrollY>200){var t=document.querySelector('.systabs');window.scrollTo(0,t.getBoundingClientRect().top+window.scrollY-90)}navClick=false;return}}
- else if(v==='home'){if(window.heroPanel){if(q.p)heroPanel.show(q.p);else heroPanel.hide()}if(!changed){navClick=false;return}}
+ else if(v==='home'){if(window.heroPanel){if(q.p)heroPanel.show(q.p);else heroPanel.hide()}if(q._f){var fe=document.getElementById(q._f);if(fe){setTimeout(function(){fe.scrollIntoView()},30);navClick=false;return}}if(!changed){navClick=false;return}}
  else if(window.heroPanel)heroPanel.hide();
  if(navClick||!(v in scrollPos))window.scrollTo(0,0);else window.scrollTo(0,scrollPos[v]);
  if(changed&&document.activeElement&&document.activeElement!==document.body){try{document.getElementById('main').focus({preventScroll:true})}catch(e){}}
@@ -136,7 +136,7 @@ function fit(){var w=ZI.naturalWidth,h=ZI.naturalHeight,W=innerWidth,Hh=innerHei
 function zoomAt(f,cx,cy){var ns=Math.max(fitS*.8,Math.min(s*f,fitS*8));x=cx-(cx-x)*ns/s;y=cy-(cy-y)*ns/s;s=ns;ap()}
 var zRet=null;function zOpen(b){zRet=document.activeElement;ZI.onload=fit;ZI.src=b.dataset.zoom;document.getElementById('zt').textContent=b.dataset.t+' · wheel / drag';Z.classList.add('on');if(ZI.complete&&ZI.naturalWidth)fit();Z.querySelector('[data-z=x]').focus()}
 function zClose(){Z.classList.remove('on');ZI.src='';if(zRet&&zRet.focus)zRet.focus();zRet=null}
-document.querySelectorAll('[data-zoom]').forEach(function(b){b.addEventListener('click',function(){zOpen(b)})});
+document.addEventListener('click',function(e){var b=e.target.closest('[data-zoom]');if(b)zOpen(b)});
 Z.addEventListener('wheel',function(e){e.preventDefault();zoomAt(e.deltaY<0?1.15:1/1.15,e.clientX,e.clientY)},{passive:false});
 ZI.addEventListener('pointerdown',function(e){drag=[e.clientX-x,e.clientY-y];ZI.setPointerCapture(e.pointerId);ZI.style.cursor='grabbing'});
 ZI.addEventListener('pointermove',function(e){if(!drag)return;x=e.clientX-drag[0];y=e.clientY-drag[1];ap()});
@@ -147,6 +147,7 @@ document.addEventListener('keydown',function(e){if(!Z.classList.contains('on'))r
  if(e.key==='Tab'){var bs=[].slice.call(Z.querySelectorAll('.ctl button')),i=bs.indexOf(document.activeElement);e.preventDefault();bs[(i+(e.shiftKey?-1:1)+bs.length)%bs.length].focus()}});
 window.addEventListener('resize',function(){if(Z.classList.contains('on'))fit()});
 
+window.appHooks={growBars:growBars,roving:roving};
 var saved='en';try{saved=localStorage.getItem('gwl-lang')||'en';if(saved!=='ja')saved='en'}catch(e){}
 setL(saved);route();
 })();

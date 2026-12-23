@@ -37,6 +37,7 @@
 <a class="skip" href="#main"><span class="en">Skip to content</span><span class="ja">本文へ移動</span></a>
 <header id="hd"><div class="wrap">
  <a class="brand" href="#/"><b>Geon-woo Lee</b><span>In silico paleontology</span></a>
+ <span class="fcount" aria-live="polite"><b id="fc-n">00</b><i>/05</i><span id="fc-t"><span class="en">Prologue</span><span class="ja">序文</span></span></span>
  <button id="mtg" type="button" aria-label="Menu" aria-controls="nv" aria-expanded="false">☰</button>
  <nav id="nv" aria-label="Primary">
   <a href="#/" data-r="home">Home</a>
@@ -48,12 +49,16 @@
  <div class="lang" role="group" aria-label="Language"><button type="button" data-l="en" lang="en" aria-label="English">EN</button><button type="button" data-l="ja" lang="ja" aria-label="日本語">JA</button></div>
 </div></header>
 
+<canvas id="field" aria-hidden="true"></canvas>
 <main id="main" tabindex="-1">
 <!-- HOME -->
 <div class="view" data-view="home">
- <section class="hero2"><div class="wrap">
+ <section class="frame hero2" id="f00" data-f="00"><div class="wrap">
+  <div class="fnum">00 <span class="fk"><span class="en">Prologue</span><span class="ja">序文</span></span></div>
   <div class="kick">In silico paleontology</div>
   <div class="slg"><h2 class="big"><span class="en"><span class="t1">Fossils record morphology;</span> <span class="t2">genomes record the history of the <b class="cg">genes</b>, <b><i style="color:#4a76a8">c</i><i style="color:#ef8a2b">h</i><i style="color:#d9434f">r</i><i style="color:#76b7b2">o</i><i style="color:#b07aa1">m</i><i style="color:#edc948">o</i><i style="color:#9c755f">s</i><i style="color:#4a76a8">o</i><i style="color:#ef8a2b">m</i><i style="color:#4c9a43">e</i><i style="color:#d9434f">s</i></b> and <b class="cr">regulatory architecture</b> that built it.</span></span><span class="ja"><span class="t1">化石は形態を記録し、</span> <span class="t2">ゲノムはそれを築いた<b class="cg">遺伝子</b>・<b><i style="color:#4a76a8">染</i><i style="color:#d9434f">色</i><i style="color:#b07aa1">体</i></b>・<b class="cr">制御構造</b>の歴史を記録する。</span></span></h2></div>
+  <p class="lead pro"><span class="en">I reconstruct character evolution in animal lineages with a sparse fossil record by comparing genome structure across lineages. My work covers three lineages: the longhorn beetle <i class="sp">Callipogon relictus</i>, Clitellata (leeches, earthworms and their relatives) and Tunicata. In each, I connect genome-level comparison with the characters that distinguish the lineage.</span><span class="ja">化石記録が乏しい動物系統の形質進化を、系統間のゲノム構造比較によって再構成しています。対象は <i class="sp">Callipogon relictus</i>、環帯綱（Clitellata）、尾索動物亜門（Tunicata）の三系統です。各系統で、ゲノムレベルの比較をその系統を特徴づける形質と結びつけます。</span></p>
+  <p class="who"><b>Geon-woo Lee</b> <span class="ja jn">イ・ゴヌ（이건우）<small>姓：石保</small></span> · <span class="en">Department of Biological Sciences and Biotechnology, Chungbuk National University</span><span class="ja">忠北大学校 生命システム学科</span></p>
   <div class="hrow">
    <figure class="mf"><button type="button" class="mf-go" data-t="mfAK"><span class="n">01</span><span class="t"><b><span class="en">Research</span><span class="ja">研究</span></b><small><span class="en">Three lineages</span><span class="ja">三系統</span></small></span><span class="ar" aria-hidden="true">+</span></button><div id="mfAK" class="mfx"></div><figcaption>Ancestral karyotype<span class="hn" id="hAK"></span></figcaption></figure>
    <figure class="mf"><button type="button" class="mf-go" data-t="mfGF"><span class="n">02</span><span class="t"><b><span class="en">Publications</span><span class="ja">論文</span></b><small><span class="en">4 articles</span><span class="ja">4 報</span></small></span><span class="ar" aria-hidden="true">+</span></button><div id="mfGF" class="mfx"></div><figcaption>Gene-family gain and loss<span class="hn" id="hGF"></span></figcaption></figure>
@@ -67,11 +72,11 @@
    <div id="dwBody"></div>
   </div></div></div></div>
  </section>
- <section class="edsec2"><div class="wrap"><div id="evodevo"></div></div></section>
- <section class="intro2"><div class="wrap">
-  <p class="lead"><span class="en">I reconstruct character evolution in animal lineages with a sparse fossil record by comparing genome structure across lineages. My work covers three lineages: the longhorn beetle <i class="sp">Callipogon relictus</i>, Clitellata (leeches, earthworms and their relatives) and Tunicata. In each, I connect genome-level comparison with the characters that distinguish the lineage.</span><span class="ja">化石記録が乏しい動物系統の形質進化を、系統間のゲノム構造比較によって再構成しています。対象は <i class="sp">Callipogon relictus</i>、環帯綱（Clitellata）、尾索動物亜門（Tunicata）の三系統です。各系統で、ゲノムレベルの比較をその系統を特徴づける形質と結びつけます。</span></p>
-  <p class="who"><b>Geon-woo Lee</b> <span class="ja jn">イ・ゴヌ（이건우）<small>姓：石保</small></span> · <span class="en">Department of Biological Sciences and Biotechnology, Chungbuk National University</span><span class="ja">忠北大学校 生命システム学科</span></p>
- </div></section>
+ <section class="frame" id="f01" data-f="01" data-sys="callipogon"></section>
+ <section class="frame" id="f02" data-f="02" data-sys="clitellata"></section>
+ <section class="frame" id="f03" data-f="03" data-sys="tunicata"></section>
+ <section class="frame edsec2" id="f04" data-f="04"><div class="wrap"><div class="fnum">04 <span class="fk"><span class="en">Origami</span><span class="ja">折り紙</span></span></div><div id="evodevo"></div></div></section>
+ <section class="frame" id="f05" data-f="05"></section>
 </div>
 
 <!-- RESEARCH -->
@@ -243,7 +248,7 @@
  </div>
  <div class="wrap">
   <div class="about">
-   <img src="assets/img/portrait.webp" width="720" height="824" decoding="async" alt="Geon-woo Lee" loading="lazy">
+   <button type="button" class="mpb" aria-label="Release the chromosome mascot"><img src="assets/img/portrait.webp" width="720" height="824" decoding="async" alt="Geon-woo Lee" loading="lazy"><span class="mph" aria-hidden="true"><span class="en">Click: chromosome</span><span class="ja">クリック：染色体</span></span></button>
    <div class="cv">
     <div>
      <h3><span class="en">Research interests</span><span class="ja">研究関心</span></h3>
@@ -295,10 +300,15 @@
 
 <footer><div class="wrap"><span>© 2026 Geon-woo Lee</span><span class="mono">In silico paleontology</span></div></footer>
 
+<div class="fctl" id="fctl"><button type="button" class="fct" id="fctb" aria-expanded="false" aria-controls="fcbody"><span class="en">Synteny field · scroll = time</span><span class="ja">シンテニー場 · スクロール＝時間</span><i aria-hidden="true">+</i></button><div class="fbody" id="fcbody"><label><span><span class="en">Rearrangement</span><span class="ja">再編</span></span><input type="range" id="fkR" min="0" max="100" value="55"></label><label><span><span class="en">Blocks</span><span class="ja">ブロック</span></span><input type="range" id="fkN" min="6" max="24" value="12"></label><button type="button" id="fkS">Seed <b id="fkSn">1</b></button></div></div>
+
 <div id="zv" role="dialog" aria-modal="true"><span class="zt" id="zt"></span><img id="zi" alt=""><div class="ctl"><button type="button" data-z="in" aria-label="Zoom in">+</button><button type="button" data-z="out" aria-label="Zoom out">−</button><button type="button" data-z="fit" aria-label="Fit">⤢</button><button type="button" data-z="x" aria-label="Close">×</button></div></div>
 
+<script src="assets/field.js"></script>
 <script src="assets/hero.js"></script>
 <script src="assets/evodevo.js"></script>
 <script src="assets/app.js"></script>
+<script src="assets/story.js"></script>
+<script src="assets/mascot.js"></script>
 </body>
 </html>
