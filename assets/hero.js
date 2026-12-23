@@ -27,7 +27,7 @@ function dim(el,sel,keep){el.querySelectorAll(sel).forEach(function(n){n.style.o
  el.addEventListener('click',function(){open('pubs',null,el)});})();
 
 /* 2 molecular fossils -> About; one row per record */
-var ABOUT=[['2024.09– · B.S.–M.S. program','2024.09– · 学士・修士連携課程'],['2026–2027 · NRF grant','2026–2027 · 韓国研究財団'],['Korea National Arboretum','韓国国立樹木園 研究委託'],['Ministry of Oceans and Fisheries','韓国海洋水産部 研究委託'],['2025.08 · Poster award','2025.08 · ポスター賞'],['Methods','解析方法']];
+var ABOUT=[['2024.09– · B.S.–M.S. program','2024.09– · 学士・修士連携課程'],['2026–2027 · NRF grant','2026–2027 · 韓国研究財団'],['Korea National Arboretum','韓国国立樹木園 研究委託'],['Ministry of Oceans and Fisheries','韓国海洋水産部 研究委託'],['2025.08 · Poster award','2025.08 · ポスター賞'],['Methods','解析方法']],ABOUTK=['edu','nrf','kna','mof','award','methods'];
 (function(){var el=$('mfMF');if(!el)return;var o=[],W=220,rh=34;
  o.push('<defs><pattern id="hatch" width="4" height="4" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><line x1="0" y1="0" x2="0" y2="4" stroke="#2b6cb0" stroke-width="1.6"/></pattern></defs>');
  var ex=[[70,12],[93,10],[112,12]];
@@ -43,7 +43,7 @@ var ABOUT=[['2024.09– · B.S.–M.S. program','2024.09– · 学士・修士�
  el.innerHTML=svg(W,6*rh-8,o.join(''));
  el.addEventListener('mouseover',function(e){var g=e.target.closest('.mf-r');dim(el,'.mf-r',g?function(n){return n===g}:null);hint('hMF',g?ABOUT[g.dataset.r][J()]+' →':'')});
  el.addEventListener('mouseleave',function(){dim(el,'.mf-r');hint('hMF')});
- el.addEventListener('click',function(e){var g=e.target.closest('.mf-r');open('about',g?+g.dataset.r:null,el)});})();
+ el.addEventListener('click',function(e){var g=e.target.closest('.mf-r');open('about',g?ABOUTK[+g.dataset.r]:null,el)});})();
 
 /* 3 ancestral karyotype -> Research; one row per lineage */
 var LIN=[['callipogon','Insecta','#ef8a2b'],['clitellata','Clitellata','#4c9a43'],['tunicata','Tunicata','#4a76a8']];
@@ -80,35 +80,44 @@ var LIN=[['callipogon','Insecta','#ef8a2b'],['clitellata','Clitellata','#4c9a43'
  el.addEventListener('mouseleave',function(){dim(el,'.as-b');hint('hAS')});
  el.addEventListener('click',function(){open('contact',null,el)});})();
 
-/* in-place panel */
+/* in-place panel: its state lives in the URL (#/?p=…), so back/forward and links work */
 var dw=$('drawer'),body=$('dwBody'),ttl=$('dwTitle'),full=$('dwFull'),cur=null;
+var RM=window.matchMedia&&window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 var TT={album:['Album','アルバム'],pubs:['Publications','論文'],about:['About','経歴'],contact:['Contact','連絡先'],
  callipogon:['Research · Callipogon relictus','研究 · Callipogon relictus'],clitellata:['Research · Clitellata','研究 · 環帯綱（Clitellata）'],tunicata:['Research · Tunicata','研究 · 尾索動物亜門（Tunicata）']};
+var CARD={research:'mfAK',pubs:'mfGF',about:'mfMF',contact:'mfAS',album:'mfAL'};
+var ALBUM=[['al-histo','H',1070,510],['al-sea','S',1284,1600,1],['al-field','F',1512,1512],['al-leech','L',1600,461],['al-dissect','D',1496,1496],['al-fieldself','Y',1202,1600,1],['ph-bw','W',900,880],['ph-lab','K',900,900],['ph-blossom','O',750,750,1],
+ ['al-poster','P',1440,1081],['al-lab2','B',1280,720],['al-fluo','U',1600,1284],['al-award','A',1600,1200],['al-cafe','C',1280,720],['ph-night','N',750,611]];
 function clone(sel){var n=document.querySelector(sel);if(!n)return null;var c=n.cloneNode(true);c.querySelectorAll('[id]').forEach(function(x){x.removeAttribute('id')});return c}
 function build(kind,key){body.innerHTML='';full.style.display='';var c,href;
  if(kind==='pubs'){c=clone('#pubs');if(c){c.querySelectorAll('.act button').forEach(function(b){b.remove()})}href='#/publications'}
  else if(kind==='about'){c=clone('.about');href='#/about';
-  if(c&&key!==null){var rows=c.querySelectorAll('.cv .row'),t=key<5?rows[key]:c.querySelectorAll('.cv > div')[4];if(t)t.classList.add('dw-hi')}}
+  if(c&&key){var t=c.querySelector('[data-k="'+key+'"]');if(t)t.classList.add('dw-hi')}}
  else if(kind==='contact'){c=clone('.ct-wrap');href='#/contact'}
  else if(kind==='album'){href='#/';c=document.createElement('div');c.className='alb';
-  [['al-histo','H'],['al-sea','S',1],['al-field','F'],['al-leech','L'],['al-dissect','D'],['al-fieldself','Y',1],['ph-bw','W'],['ph-lab','K'],['ph-blossom','O',1],
-   ['al-poster','P'],['al-lab2','B'],['al-fluo','U'],['al-award','A'],['al-cafe','C'],['ph-night','N']].forEach(function(a){var f=document.createElement('figure');f.style.gridArea=a[1];
-   f.innerHTML='<img src="assets/img/'+a[0]+'.webp" '+(a[2]?' style="object-position:50% 22%"':'')+' alt="" loading="lazy">';c.appendChild(f)});
+  ALBUM.forEach(function(a){var f=document.createElement('figure');f.style.gridArea=a[1];var big=Math.max(a[2],a[3])>900,src='assets/img/'+a[0]+'.webp';
+   f.innerHTML='<img src="'+(big?'assets/img/'+a[0]+'-800.webp':src)+'"'+(big?' srcset="assets/img/'+a[0]+'-800.webp 800w, '+src+' '+Math.max(a[2],a[3])+'w" sizes="(max-width:760px) 50vw, 40vw"':'')+' width="'+a[2]+'" height="'+a[3]+'"'+(a[4]?' style="object-position:50% 22%"':'')+' alt="" loading="lazy" decoding="async">';c.appendChild(f)});
   body.appendChild(c);ttl.innerHTML='<span class="en">Album</span><span class="ja">アルバム</span>';full.style.display='none';return}
  else{var src=document.querySelector('.sys[data-sys="'+key+'"]');c=document.createElement('div');href='#/research?s='+key;
   if(src){var secs=src.querySelectorAll(':scope > section');var take=key==='clitellata'?[0,1]:[0];take.forEach(function(i){if(secs[i]){var s=secs[i].cloneNode(true);s.querySelectorAll('[id]').forEach(function(x){x.removeAttribute('id')});c.appendChild(s)}})}}
  if(c){c.querySelectorAll('[data-zoom]').forEach(function(z){z.removeAttribute('data-zoom');z.style.cursor='default';var h=z.querySelector('.hint');if(h)h.remove()});body.appendChild(c)}
  ttl.innerHTML='<span class="en">'+TT[kind==='research'?key:kind][0]+'</span><span class="ja">'+TT[kind==='research'?key:kind][1]+'</span>';full.setAttribute('href',href)}
-function open(kind,key,src){var id=kind+':'+key;
- if(cur===id&&dw.classList.contains('on')){close();return}
- cur=id;build(kind==='research'?'research':kind,key);dw.classList.add('on');dw.setAttribute('aria-hidden','false');
- document.querySelectorAll('.mf').forEach(function(m){m.classList.toggle('act',m.contains(src))});
- setTimeout(function(){var r=dw.getBoundingClientRect();if(r.top>innerHeight*.6||r.top<60)window.scrollTo({top:r.top+scrollY-90,behavior:'smooth'})},60)}
-function close(){dw.classList.remove('on');dw.setAttribute('aria-hidden','true');cur=null;document.querySelectorAll('.mf').forEach(function(m){m.classList.remove('act')})}
+/* show(p): p = "research:clitellata" | "pubs" | "about:nrf" | "contact" | "album" */
+function show(p){var i=p.indexOf(':'),kind=i<0?p:p.slice(0,i),key=i<0?null:p.slice(i+1);
+ if(!CARD[kind])return;if(kind==='research'&&!document.querySelector('.sys[data-sys="'+key+'"]'))key='callipogon';
+ var id=kind+':'+key;if(cur===id&&dw.classList.contains('on'))return;
+ cur=id;build(kind,key);dw.classList.add('on');dw.setAttribute('aria-hidden','false');
+ var src=$(CARD[kind]);document.querySelectorAll('.mf').forEach(function(m){m.classList.toggle('act',m.contains(src))});
+ setTimeout(function(){var r=dw.getBoundingClientRect();if(r.top>innerHeight*.6||r.top<60)window.scrollTo({top:r.top+scrollY-90,behavior:RM?'auto':'smooth'})},60)}
+function hide(){if(!dw.classList.contains('on'))return;dw.classList.remove('on');dw.setAttribute('aria-hidden','true');cur=null;document.querySelectorAll('.mf').forEach(function(m){m.classList.remove('act')})}
+/* open/close from clicks: change the URL; the router calls show()/hide() */
+function open(kind,key,src){var id=kind+':'+key;if(cur===id&&dw.classList.contains('on')){close();return}
+ location.hash='#/?p='+encodeURIComponent(kind+(key!==null&&key!==undefined?':'+key:''))}
+function close(){if(/[?&]p=/.test(location.hash))location.hash='#/';else hide()}
 $('dwX').addEventListener('click',close);
 (function(){var el=$('mfAL');if(el){el.addEventListener('click',function(){open('album',null,el)});el.addEventListener('mouseover',function(){hint('hAL',J()?'クリック：アルバム':'Click: album')});el.addEventListener('mouseleave',function(){hint('hAL')})}})();
 document.querySelectorAll('.mf-go').forEach(function(b){b.addEventListener('click',function(e){e.stopPropagation();var t=$(b.dataset.t);var m={mfAK:['research','callipogon'],mfGF:['pubs',null],mfMF:['about',null],mfAS:['contact',null],mfAL:['album',null]}[b.dataset.t];open(m[0],m[1],t)})});
 document.querySelectorAll('.hrow .mf').forEach(function(f){f.addEventListener('click',function(e){if(e.target.closest('.mfx')||e.target.closest('.mf-go'))return;f.querySelector('.mf-go').click()})});
 document.addEventListener('keydown',function(e){if(e.key==='Escape'&&dw.classList.contains('on'))close()});
-window.heroPanel={close:close};
+window.heroPanel={show:show,hide:hide,close:close};
 })();

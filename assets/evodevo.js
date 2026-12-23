@@ -1,6 +1,7 @@
 /* Origami section (In silico paleontology). Crane and folding-step objects are cut from the seminar slides. */
 (function(){
 var root=document.getElementById('evodevo');if(!root)return;
+var RM=window.matchMedia&&window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 var P='assets/img/or/';
 function T(en,ja){return '<span class="en">'+en+'</span><span class="ja">'+ja+'</span>'}
 function TS(en,ja){return '<tspan class="en">'+en+'</tspan><tspan class="ja">'+ja+'</tspan>'}
@@ -8,10 +9,10 @@ function TS(en,ja){return '<tspan class="en">'+en+'</tspan><tspan class="ja">'+j
 var CR={pink:{h:[.12,.5],t:[.85,.12],head:'a',tail:0},blue:{h:[.12,.38],t:[.86,.08],head:'b',tail:0},green:{h:[.1,.36],t:[.9,.25],head:'c',tail:1}};
 function crane(c,opt){opt=opt||{};var k=CR[c],src=P+'cr-'+c+(opt.ghost?'-g':'')+'.webp';
  var m=opt.marks?'<i class="mk mk-h" style="left:'+k.h[0]*100+'%;top:'+k.h[1]*100+'%"></i><i class="mk mk-t" style="left:'+k.t[0]*100+'%;top:'+k.t[1]*100+'%"></i>':'';
- return '<span class="cro"><img src="'+src+'" alt="" draggable="false">'+m+'</span>'}
-var trio=['pink','blue','green'];
-var STEP=['st1','st2','st3','st4','st5','st6'];
-function steps(){return STEP.map(function(s,i){return '<div class="st" data-i="'+i+'"><img src="'+P+s+'.webp" alt=""></div>'+(i<STEP.length-1?'<span class="sa">→</span>':'')}).join('')}
+ var d=DIM[c];return '<span class="cro"><img src="'+src+'" width="'+d[0]+'" height="'+d[1]+'" alt="" draggable="false" loading="lazy" decoding="async">'+m+'</span>'}
+var trio=['pink','blue','green'];var DIM={pink:[576,607],blue:[681,802],green:[631,558]};
+var STEP=['st1','st2','st3','st4','st5','st6'],SD=[[154,155],[154,153],[152,150],[142,156],[141,190],[198,140]];
+function steps(){return STEP.map(function(s,i){return '<div class="st" data-i="'+i+'"><img src="'+P+s+'.webp" width="'+SD[i][0]+'" height="'+SD[i][1]+'" alt="" loading="lazy" decoding="async"></div>'+(i<STEP.length-1?'<span class="sa">→</span>':'')}).join('')}
 function tips(row){return '<div class="tips'+(row?' row':'')+'">'+['green','pink','blue'].map(function(c){return '<div class="tip">'+crane(c)+'</div>'}).join('')+'</div>'}
 function doc(col){return '<svg viewBox="0 0 40 48" class="docic"><path d="M2 12v34h26M6 8v34h26" fill="none" stroke="'+col+'" stroke-width="2"/><path d="M10 4h18l8 8v30H10z" fill="#fff" stroke="'+col+'" stroke-width="2"/><path d="M28 4v8h8M15 17h14M15 22h8M15 28h6M15 34h8" fill="none" stroke="'+col+'" stroke-width="2"/><rect x="24" y="27" width="8" height="9" fill="none" stroke="'+col+'" stroke-width="2"/></svg>'}
 var INS={green:{c:'#3f6f2a',l:[T('Fold the head of the paper crane twice.','鶴の頭を2回折る。'),T('Fold the tail of the paper crane once.','鶴の尾を1回折る。')]},
@@ -75,7 +76,7 @@ root.querySelector('.ed-a').addEventListener('mouseleave',function(){tcs.forEach
 var tm=null;
 function mode(m){root.querySelectorAll('.seg2 button').forEach(function(b){b.setAttribute('aria-pressed',b.dataset.m===m)});root.querySelectorAll('.ed-pane').forEach(function(p){p.hidden=p.dataset.p!==m});
  clearInterval(tm);var st=root.querySelectorAll('.st');st.forEach(function(s){s.classList.remove('on')});
- if(m==='gen'){var i=0;st[0].classList.add('on');tm=setInterval(function(){i++;if(i>=st.length){clearInterval(tm);return}st[i].classList.add('on')},420)}
+ if(m==='gen'){if(RM){st.forEach(function(s){s.classList.add('on')});return}var i=0;st[0].classList.add('on');tm=setInterval(function(){i++;if(i>=st.length){clearInterval(tm);return}st[i].classList.add('on')},420)}
  else{root.querySelectorAll('.ed-pane[data-p=fos] .tip').forEach(function(t,j){t.style.animation='none';void t.offsetWidth;t.style.animation='tipin .5s '+(j*.15)+'s both'})}}
 root.querySelectorAll('.seg2 button').forEach(function(b){b.addEventListener('click',function(){mode(b.dataset.m)})});mode('fos');
 /* c: instruction documents */

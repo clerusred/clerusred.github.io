@@ -1,0 +1,13 @@
+BEGIN:VCARD
+VERSION:3.0
+N:Lee;Geon-woo;;;
+FN:Geon-woo Lee
+ORG:Chungbuk National University;Department of Biological Sciences and Biotechnology;Lab of Regeneration & Evo-Devo
+TITLE:Graduate Researcher
+EMAIL;TYPE=INTERNET,WORK:gw3958@chungbuk.ac.kr
+URL:https://clerusred.github.io/
+URL:https://orcid.org/0009-0001-0721-0591
+X-SOCIALPROFILE;TYPE=instagram:https://www.instagram.com/woo_informatics/
+ADR;TYPE=WORK:;;1 Chungdae-ro\, Seowon-gu;Cheongju;Chungbuk;28644;Republic of Korea
+NOTE:In silico paleontology · comparative genomics of Callipogon relictus\, Clitellata and Tunicata
+END:VCARD
